@@ -80,6 +80,10 @@ button:focus-visible{outline:3px solid var(--hint);outline-offset:-3px}
 .vak span+span{margin-left:4px}
 #bordvak{position:relative}
 #pijlen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#roep{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;pointer-events:none;z-index:5;font-size:min(2.5rem,8vw);font-weight:800;line-height:1.05;color:#fff;-webkit-text-stroke:7px #117a6d;paint-order:stroke fill;overflow-wrap:anywhere}
+#roep[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){#roep{animation:roep .35s ease-out}}
+@keyframes roep{from{transform:scale(.4) rotate(-6deg)}70%{transform:scale(1.08) rotate(2deg)}}
 #pijlen g{opacity:.8;stroke:#1c8f58;fill:#1c8f58}
 #pijlen polyline,#pijlen circle{fill:none}
 .spel{display:contents}
@@ -104,7 +108,7 @@ a{color:inherit}
 <section id="lessen"></section>
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
 <div class="klok" id="ck"><div><span id="wie"></span><div class="buit" id="buitHij"></div></div><b>10:00</b></div>
-<div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+<div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg><div id="roep" role="status" hidden></div></div>
 <div class="klok" id="mk"><div><span>You<span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
 <div id="nav" role="group" aria-label="Look back at the moves" hidden><button id="n0" aria-label="First position">«</button><button id="n1" aria-label="One move back">‹</button><span id="navt"></span><button id="n2" aria-label="One move forward">›</button><button id="n3" aria-label="Latest position">»</button></div>
 <button id="an" hidden>Analyze game</button>
@@ -11069,6 +11073,7 @@ function tekenAlles(tot){
 }
 function naarStand(i){
   if(les||elders())return;
+  $('roep').hidden=true;
   i=Math.max(0,Math.min(hist.length,i));
   kijk=i<hist.length||hist.rev?{h:hist,i}:null;
   draw();
@@ -11110,6 +11115,7 @@ async function analyseer(){
     const ervoor=Math.max(erna,voor?voor[0].cp:-neg(make(s,top),2,-1e9,1e9,1));
     const gelijk=voor&&voor.find(l=>l.u===uci(m)),mis=Math.max(0,winst(ervoor)-winst(gelijk?gelijk.cp:erna));
     h[i].o=o;
+    h[i].zet=m;
     h[i].r={top,san:san(s,top),zelfde:uci(top)===uci(m),cp:erna};
     punten[+s.w].push(Math.max(0,Math.min(100,103.1668*Math.exp(-.04354*mis)-3.1669)));
     voor=na;
@@ -11147,6 +11153,7 @@ function toonRev(){
   c.textContent=h.o;c.style.background=OORDEEL[h.o][1];
   e.append(c);
   $('coach').prepend(e);
+  if(ik&&torenOffer(h))roepToren();
 }
 function toonOver(){if(hist.rev)toonRev();else $('coach').textContent=over}
 // eigen Elo: alleen partijen die van begin tot eind zonder hulp zijn, tellen
@@ -11427,7 +11434,7 @@ function stemVan(k){
 }
 let juich=false,roept=0,ac,bron;
 try{localStorage.removeItem('alienclip')}catch{}
-function stopClip(){clearTimeout(miauwT);if(bron){bron.stop();bron=null}}
+function stopClip(){clearTimeout(miauwT);$('roep').hidden=true;if(bron){bron.stop();bron=null}}
 // eigen miauw: een zaagtand door twee filters die open en weer dicht gaan (mi-auw)
 let miauwT,miauwOp=0;
 function miauw(){
@@ -11492,6 +11499,23 @@ function alien(m){
     speechSynthesis.speak(u);
   }
   return true;
+}
+// een briljant torenoffer wordt uitgeroepen
+let roepT;
+const torenOffer=h=>h.o==='Brilliant'&&/^r$/i.test(h.s.b[(h.zet||{}).f]||'');
+function roepToren(){
+  clearTimeout(roepT);
+  $('roep').textContent='HE SACRIFICEESS THEE ROOOOOKKKKK!!!';
+  $('roep').hidden=false;
+  roepT=setTimeout(()=>{$('roep').hidden=true},3500);
+  if(!window.speechSynthesis||$('stem').value==='off')return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance('He sacrifices! The roook!'),v=stemVan($('stem').value);
+  u.lang='en-US';u.rate=.85;u.pitch=1.3;
+  if(v)u.voice=v;
+  roept=Date.now()+6000;
+  u.onend=u.onerror=()=>{roept=0};
+  speechSynthesis.speak(u);
 }
 function spreek(t){
   if(!window.speechSynthesis||$('stem').value==='off')return;
@@ -11816,8 +11840,11 @@ function beoordeel(h,m,isAlien){
     const [voor,na]=isAlien?[]:await Promise.all([analyse(h.s),analyse(make(h.s,m))]);
     if(!hist.includes(h))return;
     h.o=oordeel(h.s,m,theorie,isAlien,voor,na);
+    h.zet=m;
     draw();
-    if(!over&&!$('zelf').checked)spreek(h.o+'.');
+    if($('zelf').checked||elders())return;
+    if(torenOffer(h))roepToren();
+    else if(!over)spreek(h.o+'.');
   },40);
 }
 function play(m){
