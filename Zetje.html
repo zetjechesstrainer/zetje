@@ -11316,6 +11316,16 @@ function buit(hist){
     $(id).replaceChildren(...deel);
   }
 }
+// de zet van de computer, ook voor bots in Online
+async function botZet(){
+  const [,d,n,elo]=tegen();
+  // onder 500 Elo kennen ze geen theorie, tenzij je zelf een opening koos
+  const bk=(!(elo<500)||$('mij').value||$('opn').value)&&boek($('stem').value==='w'?'w':0,true);
+  if(bk)return bk.m;
+  if(d)return best(S,d,n)[0];
+  return await tegenzet(S,elo)||best(S,3,5)[0];
+}
+const denkTijd=()=>isTop()?150:Math.min(tijd[+S.w]/20,1500+Math.random()*3500);
 function turn(){
   if(menu)return draw();
   over=result();
@@ -11341,19 +11351,15 @@ function turn(){
   if(net){
     juich=false;
     $('coach').textContent='Waiting for '+net.naam+'…';
+    net.denk();
     return;
   }
   say(juich?'👽 ALIEN GAMBIT! MY GAMBIT! MY LEGACY! MY PRECIOUSSS…':tegen()[0]+' is thinking…');
   juich=false;
   later(async()=>{
-    const [,d,n,elo]=tegen(),hier=S;
-    // onder 500 Elo kennen ze geen theorie, tenzij je zelf een opening koos
-    const bk=(!(elo<500)||$('mij').value||$('opn').value)&&boek($('stem').value==='w'?'w':0,true);
-    if(bk)return play(bk.m);
-    if(d)return play(best(S,d,n)[0]);
-    const m=await tegenzet(S,elo);
-    if(S===hier&&!over&&!les&&!elders())play(m||best(S,3,5)[0]);
-  },isTop()?150:Math.min(tijd[+S.w]/20,1500+Math.random()*3500));
+    const hier=S,m=await botZet();
+    if(S===hier&&!over&&!les&&!elders())play(m);
+  },denkTijd());
 }
 const STIJL={
   w:{bonus:f=>f.chk*35+f.dreig*30+f.cap*20,tip:''},

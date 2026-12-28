@@ -1,5 +1,6 @@
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,connectAuthEmulator,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from 'firebase/auth';
+import {groet,pakt,verliest,antwoord,SCHAAK,WINT,VERLIEST,GELIJK,JA,NEE} from './bots.js';
 import {getDatabase,connectDatabaseEmulator,ref,get,set,update,remove,onValue,onDisconnect,serverTimestamp,push,forceWebSockets} from 'firebase/database';
 
 // Online spelen: inloggen met een bijnaam, vrienden, uitnodigingen en partijen.
@@ -12,7 +13,7 @@ const r=p=>ref(db,p),lees=async p=>(await get(r(p))).val(),hoofd=document.queryS
 const el=(soort,tekst,klas)=>{const e=document.createElement(soort);if(tekst)e.textContent=tekst;if(klas)e.className=klas;return e};
 const knop=(tekst,doe,klas)=>{const b=el('button',tekst,klas);b.onclick=async()=>{b.disabled=true;try{await doe()}catch(e){melding(fout(e))}b.disabled=false};return b};
 const TEMPO=Object.fromEntries([...$('tempo').options].map(o=>[o.value,o.text]));
-let ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false,bekend=false;
+let botKeuze=null,ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false,bekend=false;
 onValue(r('.info/serverTimeOffset'),s=>{offset=s.val()||0});
 const nu=()=>Date.now()+offset;
 function fout(e){
@@ -105,7 +106,7 @@ async function binnen(user){
   luister('match/'+ik,async g=>{
     if(!g)return;
     await remove(r('match/'+ik)).catch(()=>{});
-    if(net&&!over)return;
+    if(net&&!over&&!net.bot)return;
     stopZoeken(true);
     open(g).catch(()=>{});
   });
@@ -221,7 +222,7 @@ const scoreVan=async(u,s)=>{try{return await lees('ratings/'+u+'/'+s)}catch(e){i
 const anderKant=u=>u===spel.w?'b':'w';
 // uitslag verwerken: een van beide spelers schrijft in een keer de Elo van allebei
 async function verreken(){
-  if(!net||net.verwerkt||!spel.end||!/^[wbd]$/.test(spel.end.win)||zetten().length<2)return;
+  if(!net||net.bot||net.verwerkt||!spel.end||!/^[wbd]$/.test(spel.end.win)||zetten().length<2)return;
   net.verwerkt=true;
   const n=net,g=n.id,s=spel,srt=soortVan(s.t),win=s.end.win,mij=s.w===ik?'w':'b';
   if(win!=='d'&&win!==mij)await new Promise(k=>setTimeout(k,1500));
@@ -244,11 +245,48 @@ async function verreken(){
 /* chat: vrienden mogen typen, onbekenden alleen vaste berichten; de berichten verdwijnen na de partij */
 const SNEL=['Hi!','Good luck!','Nice move!','Oops!','Thanks!','Good game!','One more?','Bye!'];
 let chat={},stilte=false;
-const mijnVriend=()=>net&&vrienden[net.ander];
+const mijnVriend=()=>net&&(net.bot||vrienden[net.ander]);
 async function zeg(b){
+  if(net.bot){
+    lokaal(ik,b.x??SNEL[b.q]);
+    return botZegt(antwoord(b.x??SNEL[b.q]),true);
+  }
   const g=net.id;
   try{await set(push(r('games/'+g+'/c')),{p:ik,at:serverTimestamp(),...b})}
   catch(e){chatFout(/permission/i.test(e.code||e.message)?'Your message was not sent.':fout(e))}
+}
+/* bots: draaien op je eigen apparaat, dus zonder database en zonder online Elo */
+const lokaal=(p,x)=>{chat['m'+String(Object.keys(chat).length).padStart(4,'0')]={p,x};tekenChat()};
+function botZegt(x,zeker){
+  const n=net;
+  // niet bij elke zet praten
+  if(!zeker&&(hist.length-n.laatst<5||Math.random()<.35))return;
+  n.laatst=hist.length;
+  setTimeout(()=>{if(net===n)lokaal('bot',x)},700+Math.random()*1300);
+}
+// reactie op de zet die net gedaan is
+function botReageert(vanBot){
+  const h=hist.at(-1),stuk=h&&h.s.b[last.t],echt=stuk&&stuk.toLowerCase()!=='p';
+  if(over)return;
+  if(echt)botZegt((vanBot?pakt:verliest)(net.bot-1));
+  else if(vanBot&&check(S))botZegt(SCHAAK[Math.random()*SCHAAK.length|0]);
+}
+const uitBot=(how,by,win)=>{spel.end={how,by,win};bijwerken()};
+function speelBot(i,t){
+  const wit=Math.random()<.5,id='bot',b=TEGEN[i];
+  begin({w:wit?ik:id,b:wit?id:ik,t,at:nu(),m:{}},{id:null,bot:i+1,laatst:-9,naam:b[0],ander:id,elo:[elo(scores[soortVan(t)])],mijn:()=>'',denk:()=>{
+    const n=net,hier=S;
+    if(hist.length)botReageert(false);
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      const m=await botZet();
+      if(net!==n||S!==hier||over)return;
+      spel.m['m'+String(hist.length).padStart(3,'0')]={u:uci(m),p:id,at:nu()};
+      bijwerken();
+      if(net===n&&!over)botReageert(true);
+    },denkTijd());
+  },knoppen:()=>[['Play again',()=>speelBot(i,t)],['Back to online',()=>sluit()]]},b[0]+' ('+b[3]+(b[3]>0?' Elo':'')+', bot)',i);
+  botZegt(groet(i),true);
 }
 function chatFout(t){const m=$('chat').querySelector('.netmeld');if(m)m.textContent=t}
 function tekenChat(){
@@ -278,7 +316,7 @@ function tekenChat(){
   const log=vak.querySelector('.log');
   log.replaceChildren(...(stilte?[el('p','Messages are hidden.')]:Object.keys(chat).sort().map(k=>{
     const b=chat[k],p=el('p'),w=el('b',(b.p===ik?'You':net.naam)+': ');
-    p.append(w,b.x!==undefined?String(b.x).slice(0,120):SNEL[b.q]||'');
+    p.append(w,b.x!==undefined?(b.p==='bot'?b.x:String(b.x).slice(0,120)):SNEL[b.q]||'');
     return p;
   })));
   log.scrollTop=log.scrollHeight;
@@ -294,25 +332,31 @@ async function open(g){
   const s=await lees('games/'+g);
   if(!s)throw mens('That game is gone.');
   const wit=s.w===ik,ander=wit?s.b:s.w,nm=await naamVan(ander),srt=soortVan(s.t),elos=[elo(await scoreVan(ik,srt)),elo(await scoreVan(ander,srt))];
-  if(net)sluit(true);
-  hervat=null;bericht='';try{localStorage.setItem('netSpel',g)}catch{}
-  clearTimeout(timer);
-  oud={S,me,hist,last,tijd,over,rated,zelf:$('zelf').checked,tempo:$('tempo').value};
-  S=leesFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -');
-  me=wit;hist=[];last=hint=pending=pre=over=les=vraag=kijk=null;sel=preVan=-1;busy=rated=false;
-  $('zelf').checked=true;$('tempo').value=s.t;
-  spel=s;menu=false;
-  chat={};stilte=false;
-  net={naam:nm,ander,elo:elos,mijn:()=>' ('+net.elo[0]+')',klaar,tijden:rekenTijd,stuur,gevlagd,vraagWeg,sluit,geefOp,remise,knoppen:()=>[['Back to online',()=>sluit()]]};
-  $('wie').textContent=nm+' ('+elos[1]+')';
-  hoofd.classList.remove('start','lobby');hoofd.classList.add('alleen','online');
-  scrollTo(0,0);
-  tijd=rekenTijd();
-  bijwerken();
-  turn();
+  begin(s,{id:g,naam:nm,ander,elo:elos,mijn:()=>' ('+net.elo[0]+')',denk:()=>{},knoppen:()=>[['Back to online',()=>sluit()]]},nm+' ('+elos[1]+')');
+  try{localStorage.setItem('netSpel',g)}catch{}
   stopSpel=onValue(r('games/'+g),x=>{if(x.exists()&&net){spel=x.val();net.id=g;Object.assign(chat,spel.c);tekenChat();bijwerken()}},()=>{});
   spel.id=g;net.id=g;
   Object.assign(chat,spel.c);tekenChat();
+}
+function begin(s,extra,titel,lv){
+  if(net)sluit(true);
+  hervat=null;bericht='';
+  clearTimeout(timer);
+  oud={S,me,hist,last,tijd,over,rated,zelf:$('zelf').checked,keuze:['tempo','lv','mij','opn'].map(id=>[id,$(id).value])};
+  S=leesFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -');
+  me=s.w===ik;hist=[];last=hint=pending=pre=over=les=vraag=kijk=plan=null;sel=preVan=-1;busy=rated=false;
+  $('zelf').checked=true;$('tempo').value=s.t;$('mij').value=$('opn').value='';
+  if(lv!==undefined)$('lv').value=lv;
+  spel=s;menu=false;
+  chat={};stilte=false;
+  net={tijden:rekenTijd,stuur,gevlagd,vraagWeg,sluit,geefOp,remise,klaar,...extra};
+  $('wie').textContent=titel;
+  hoofd.classList.remove('start','lobby');hoofd.classList.add('alleen','online');
+  scrollTo(0,0);
+  tijd=rekenTijd();
+  Object.assign(chat,spel.c);tekenChat();
+  bijwerken();
+  turn();
 }
 function bijwerken(){
   const z=zetten();
@@ -334,10 +378,12 @@ function bijwerken(){
 }
 function einde(tekst){
   clearTimeout(timer);busy=false;over=tekst;pre=null;preVan=-1;
+  if(net.bot)botZegt((spel.end.win==='d'?GELIJK:spel.end.win===anderKant('bot')?VERLIEST:WINT)[0],true);
   try{localStorage.removeItem('netSpel')}catch{}
   draw();say(over,net.knoppen());
 }
 function stuur(u,i){
+  if(net.bot){spel.m['m'+String(i).padStart(3,'0')]={u,p:ik,at:nu()};return}
   const g=net.id;
   set(r('games/'+g+'/m/m'+String(i).padStart(3,'0')),{u,p:ik,at:serverTimestamp()}).catch(()=>{
     // niet aangekomen of geweigerd: stand van de server overnemen
@@ -346,27 +392,36 @@ function stuur(u,i){
 }
 function gevlagd(ikzelf){
   const by=ikzelf?ik:spel.w===ik?spel.b:spel.w;
+  if(net.bot)return uitBot('time',by,anderKant(by));
   set(r('games/'+net.id+'/end'),{how:'time',by,win:anderKant(by)}).catch(()=>{});
 }
-const geefOp=()=>set(r('games/'+net.id+'/end'),{how:hist.length<2?'abort':'resign',by:ik,win:hist.length<2?'n':anderKant(ik)});
+const geefOp=async()=>net.bot?uitBot(hist.length<2?'abort':'resign',ik,hist.length<2?'n':anderKant(ik)):set(r('games/'+net.id+'/end'),{how:hist.length<2?'abort':'resign',by:ik,win:hist.length<2?'n':anderKant(ik)});
 // mat of remise op het bord: vastleggen, zodat de Elo klopt
 function klaar(mat){
   if(spel.end)return;
   const by=S.w?spel.w:spel.b;
+  if(net.bot)return botZegt((!mat?GELIJK:by==='bot'?VERLIEST:WINT)[Math.random()*(!mat?1:2)|0],true);
   setTimeout(()=>{if(net&&!spel.end)set(r('games/'+net.id+'/end'),{how:mat?'mate':'stale',by,win:mat?anderKant(by):'d'}).catch(()=>{})},50);
 }
-async function remise(){await set(r('games/'+net.id+'/draw'),ik);$('coach').textContent='You offered a draw.'}
+async function remise(){
+  if(net.bot){
+    // de bot neemt remise aan als hij er niet beter voor staat
+    const v=best(S,2,0)[1]*(S.w===me?-1:1);
+    if(hist.length>=16&&v<30){botZegt(JA[0],true);return uitBot('draw','bot','d')}
+    return botZegt(NEE[0],true);
+  }
+await set(r('games/'+net.id+'/draw'),ik);$('coach').textContent='You offered a draw.'}
 function vraagWeg(){
   const kort=hist.length<2;
   say(kort?'Call off this game?':'Resign this game?',[[kort?'Yes, call it off':'Yes, resign',()=>geefOp().catch(()=>{})],['Keep playing',()=>{if(S.w===me)wachtTekst();else $('coach').textContent='Waiting for '+net.naam+'…'}]],true);
 }
 function sluit(stil){
   if(stopSpel)stopSpel();
-  if(net&&spel&&spel.end&&spel.c)remove(r('games/'+net.id+'/c')).catch(()=>{});
+  if(net&&!net.bot&&spel&&spel.end&&spel.c)remove(r('games/'+net.id+'/c')).catch(()=>{});
   stopSpel=null;vergeet();
   clearTimeout(timer);busy=false;
   net=null;spel=null;menu=true;tekenChat();$('chat').dataset.stand='';
-  if(oud){({S,me,hist,last,tijd,over,rated}=oud);$('zelf').checked=oud.zelf;$('tempo').value=oud.tempo;oud=null}
+  if(oud){({S,me,hist,last,tijd,over,rated}=oud);$('zelf').checked=oud.zelf;for(const [id,v] of oud.keuze)$(id).value=v;oud=null}
   hint=pre=vraag=kijk=les=null;sel=preVan=-1;
   hoofd.classList.remove('online');hoofd.classList.toggle('alleen',$('zelf').checked);
   toonTegen();
@@ -438,6 +493,12 @@ function teken(){
   t.value=netTempo;t.disabled=!!zoekt;t.onchange=()=>{netTempo=t.value};
   lt.append(t);
   deel.push(el('h2','Play'),lt,zoekt?rij('Looking for an opponent…',[knop('Stop',()=>stopZoeken())]):knop('Find an opponent',zoek,'door'));
+  const lb=el('label',zoekt?'Play a bot while you wait':'Or play a bot'),bs=el('select');
+  for(const o of $('lv').options){const k=new Option(o.text,o.value);k.disabled=o.disabled;bs.add(k)}
+  if(botKeuze===null)botKeuze=$('lv').value;
+  bs.value=botKeuze;bs.onchange=()=>{botKeuze=bs.value};
+  lb.append(bs);
+  deel.push(lb,knop('Play this bot',async()=>speelBot(+botKeuze,netTempo)),el('p',zoekt?'We switch you to a real player as soon as we find one.':'Bots chat back with ready-made lines. Bot games do not change your online Elo.'));
   deel.push(el('h2','Friends'));
   for(const u of Object.keys(aanvragen))deel.push(rij(namen[u]+' wants to be friends',[knop('Accept',()=>neemAan(u),'geel'),knop('Decline',()=>wijsAf(u))]));
   const lijst=Object.keys(vrienden).filter(u=>namen[u]).sort((x,y)=>!!online[y]-!!online[x]||namen[x].localeCompare(namen[y]));
