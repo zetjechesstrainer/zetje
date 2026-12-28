@@ -1,5 +1,5 @@
 // bewaart het hele spel, zodat het ook zonder internet werkt; het versienummer verandert bij elke aanpassing
-const CACHE='zetje-b09f99b468',FILES=['./','download.html','manifest.webmanifest','puzzles.js','net.js','online-config.js','font.woff2','icons/192.png','icons/512.png','icons/apple.png','engine/stockfish-19-lite-single.js','engine/stockfish-19-lite-single.wasm','engine/stockfish-19-lite.js','engine/stockfish-19-lite.wasm','engine/Copying.txt'];
+const CACHE='zetje-a69cf61199',FILES=['./','download.html','manifest.webmanifest','puzzles.js','net.js','online-config.js','font.woff2','icons/192.png','icons/512.png','icons/apple.png','engine/stockfish-19-lite-single.js','engine/stockfish-19-lite-single.wasm','engine/stockfish-19-lite.js','engine/stockfish-19-lite.wasm','engine/Copying.txt'];
 // met deze kopregels mag de engine meer rekenkernen gebruiken
 const kop=r=>{
   if(!r||r.status!==200)return r;

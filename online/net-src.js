@@ -188,9 +188,11 @@ async function zoek(){
     const q=await lees('queue/'+t);
     try{
       if(q&&q.uid!==ik&&nu()-q.at<6e5){await maakSpel(q.uid,t,{['queue/'+t]:null});return}
-      await onDisconnect(r('queue/'+t)).remove();
       await set(r('queue/'+t),{uid:ik,at:serverTimestamp()});
-      zoekt=t;bericht='';return teken();
+      zoekt=t;bericht='';teken();
+      // pas opruimen instellen als je in de rij staat; is er al een tegenstander, dan hoeft het niet meer
+      await onDisconnect(r('queue/'+t)).remove().catch(()=>{});
+      return;
     }catch(e){
       // iemand anders was net sneller: opnieuw kijken
       await onDisconnect(r('queue/'+t)).cancel().catch(()=>{});
