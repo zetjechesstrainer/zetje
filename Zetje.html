@@ -57,7 +57,16 @@ main:not(.lijst)>#lessen{display:none}
 .alleen .train{display:none}
 button:focus-visible{outline:3px solid var(--hint);outline-offset:-3px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#list{margin-top:14px;font-variant-numeric:tabular-nums}
+#list{margin-top:14px;font-variant-numeric:tabular-nums;line-height:1.9}
+#list button{border:0;background:none;padding:2px 5px;border-radius:5px}
+#list button.nu{background:var(--hint);color:#172330}
+#nav{display:flex;align-items:center;gap:8px;margin-top:8px}
+#nav[hidden]{display:none}
+#nav button{min-width:48px;min-height:44px;font-size:1.3rem;line-height:1;padding:6px}
+#navt{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+#an{width:100%;margin-top:10px;padding:13px;background:var(--hint);border-color:var(--hint);color:#172330;font-weight:700}
+.telling{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.telling span{color:#fff;border-radius:6px;padding:2px 9px;font-weight:700}
 .klok{display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px 2px}
 .klok>div{display:contents}
 .klok>b{order:1}
@@ -97,6 +106,8 @@ a{color:inherit}
 <div class="klok" id="ck"><div><span id="wie"></span><div class="buit" id="buitHij"></div></div><b>10:00</b></div>
 <div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
 <div class="klok" id="mk"><div><span>You<span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
+<div id="nav" role="group" aria-label="Look back at the moves" hidden><button id="n0" aria-label="First position">«</button><button id="n1" aria-label="One move back">‹</button><span id="navt"></span><button id="n2" aria-label="One move forward">›</button><button id="n3" aria-label="Latest position">»</button></div>
+<button id="an" hidden>Analyze game</button>
 <div id="coach" aria-live="polite"></div>
 <div class="row">
 <button id="hb">Hint</button><span class="spel"><button id="ub">Undo</button><button id="nb">New game</button><button id="op" hidden>Resign</button><button id="cb" class="train">Switch sides</button><button id="pz" class="train">Puzzles</button>
@@ -10931,7 +10942,7 @@ function san(s,m){
 }
 
 const $=id=>document.getElementById(id);
-let menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
+let kijk=null,menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
 const O={
 'Alien Gambit':[['e2e4','White takes the centre.'],['c7c6','The Caro-Kann.'],['d2d4','Two pawns in the middle.'],['d7d5','Black hits back.'],['b1c3','Defend e4.'],['d5e4','Black takes.'],['c3e4','Take back with the knight.'],['g8f6','Black challenges it.'],['e4g5','The knight jumps forward instead of trading.'],['h7h6','Natural, and this is the trap.'],['g5f7','The Alien Gambit: give a knight to drag the king out.'],['e8f7','Black takes. With good defence Black is better, so attack fast.']],
 'Italian Game':[['e2e4','Take the centre.'],['e7e5','Black does the same.'],['g1f3','Develop and attack e5.'],['b8c6','Defend e5.'],['f1c4','The bishop eyes f7.'],['f8c5','Black eyes f2. Next, castle.']],
@@ -11012,7 +11023,16 @@ function result(){
   if(hist.filter(h=>key(h.s)===key(S)).length>=2)return 'Draw by repetition.';
   if(!rest.length||rest.length===1&&'nb'.includes(rest[0].toLowerCase()))return 'Draw: not enough pieces to mate.';
 }
+// terugkijken: welke stelling staat op het bord (null = de echte)
+const kijkNr=()=>kijk&&kijk.h===hist&&kijk.i<hist.length&&!elders()&&!les?kijk.i:null;
+const beeldS=()=>{const n=kijkNr();return n===null?S:hist[n].s};
 function draw(){
+  const nr=kijkNr(),echt=[S,last,sel,hint,pre,preVan];
+  if(nr!==null){S=hist[nr].s;last=hist[nr].last;sel=preVan=-1;hint=pre=null}
+  tekenAlles(nr===null?hist.length:nr);
+  [S,last,sel,hint,pre,preVan]=echt;
+}
+function tekenAlles(tot){
   const ms=sel>=0?legal(S).filter(m=>m.f===sel):[];
   const king=check(S)?S.b.indexOf(S.w?'K':'k'):-1;
   $('board').replaceChildren(...S.b.map((_,v)=>{
@@ -11026,14 +11046,107 @@ function draw(){
   }));
   // zonder hulp komen de oordelen pas na de partij
   const toon=over||!$('zelf').checked;
-  $('list').textContent=hist.map((h,i)=>(i%2?'':(i/2+1)+'. ')+h.n+(toon&&h.o?OORDEEL[h.o][0]:'')).join('  ');
-  const mijn=hist.findLast(h=>h.s.w===me),o=toon&&mijn&&mijn.o||'';
+  $('list').replaceChildren(...hist.flatMap((h,i)=>{
+    const b=document.createElement('button');
+    b.textContent=h.n+(toon&&h.o?OORDEEL[h.o][0]:'');
+    if(i===tot-1)b.className='nu';
+    b.onclick=()=>naarStand(i+1);
+    return [(i?'  ':'')+(i%2?'':(i/2+1)+'. '),b];
+  }));
+  const mijn=hist.slice(0,tot).findLast(h=>h.s.w===me),o=toon&&mijn&&mijn.o||'';
   $('oordeel').textContent=o;
   $('oordeel').style.background=o?OORDEEL[o][1]:'';
-  buit();
+  buit(hist.slice(0,tot));
   tekenPijlen();
   toonElo();
+  $('nav').hidden=!hist.length||!!elders()||!!les;
+  $('navt').textContent=tot<hist.length?'Move '+tot+' of '+hist.length:over?'Final position':'Current position';
+  $('n0').disabled=$('n1').disabled=!tot;
+  $('n2').disabled=$('n3').disabled=tot===hist.length;
+  $('an').hidden=!over||!hist.length||!!elders()||!!les||!!hist.rev||!!hist.bezig;
 }
+function naarStand(i){
+  if(les||elders())return;
+  i=Math.max(0,Math.min(hist.length,i));
+  kijk=i<hist.length||hist.rev?{h:hist,i}:null;
+  draw();
+  if(hist.rev)toonRev();
+}
+const nuNr=()=>kijkNr()??hist.length;
+$('n0').onclick=()=>naarStand(0);
+$('n1').onclick=()=>naarStand(nuNr()-1);
+$('n2').onclick=()=>naarStand(nuNr()+1);
+$('n3').onclick=()=>naarStand(hist.length);
+addEventListener('keydown',e=>{
+  if($('nav').hidden||e.ctrlKey||e.metaKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;
+  const d={ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(d){e.preventDefault();naarStand(nuNr()+d)}
+});
+// analyse na de partij: alle zetten van beide spelers, met de beste zet erbij
+const zetNa=(h,i)=>i+1<h.length?h[i+1].last:last;
+async function analyseer(){
+  const h=hist,eind=S,slot=last;
+  if(!over||!h.length||h.rev||h.bezig)return;
+  h.bezig=true;kijk=null;draw();
+  await SF.start;
+  const winst=cp=>50+50*(2/(1+Math.exp(-.00368208*Math.max(-1200,Math.min(1200,cp))))-1),punten=[[],[]];
+  const diep=async s=>{
+    if(!legal(s).length)return [];
+    if(!SF.klaar){await new Promise(r=>setTimeout(r));return null}
+    const r=await sfVraag(s,['UCI_LimitStrength value false','MultiPV value 5'],'movetime 200');
+    return r&&r.lijnen.length?r.lijnen:null;
+  };
+  let voor=await diep(h[0].s),codes='';
+  for(let i=0;i<h.length;i++){
+    if(hist!==h){h.bezig=false;return}
+    $('coach').textContent='Analyzing your game, move '+(i+1)+' of '+h.length+'…';
+    const s=h[i].s,m=i+1<h.length?h[i+1].last:slot,n=i+1<h.length?h[i+1].s:eind,na=await diep(n);
+    codes+=sq(m.f)+sq(m.t)+' ';
+    const o=oordeel(s,m,BOEK.some(([,z])=>(z+' ').startsWith(codes)),isAlien(s,m),voor,na);
+    const top=voor?zoekZet(s,voor[0].u):best(s,3,0)[0];
+    const erna=na?na.length?-na[0].cp:check(n)?10000:0:-neg(n,2,-1e9,1e9,1);
+    const ervoor=Math.max(erna,voor?voor[0].cp:-neg(make(s,top),2,-1e9,1e9,1));
+    const gelijk=voor&&voor.find(l=>l.u===uci(m)),mis=Math.max(0,winst(ervoor)-winst(gelijk?gelijk.cp:erna));
+    h[i].o=o;
+    h[i].r={top,san:san(s,top),zelfde:uci(top)===uci(m),cp:erna};
+    punten[+s.w].push(Math.max(0,Math.min(100,103.1668*Math.exp(-.04354*mis)-3.1669)));
+    voor=na;
+  }
+  h.bezig=false;
+  h.rev=punten.map(p=>p.length?Math.round(p.reduce((a,b)=>a+b)/p.length):null);
+  if(hist===h&&!elders()){kijk=null;draw();toonRev()}
+}
+$('an').onclick=analyseer;
+const fouten=()=>hist.map((h,i)=>h.s.w===me&&/Mistake|Blunder/.test(h.o)?i+1:0).filter(Boolean);
+function toonRev(){
+  const fout=fouten(),knop=[];
+  if(!kijk||kijk.h!==hist){
+    const tel=Object.keys(OORDEEL).map(o=>[o,hist.filter(h=>h.s.w===me&&h.o===o).length]).filter(x=>x[1]);
+    if(fout.length)knop.push(['Show my mistakes',()=>naarStand(fout[0])]);
+    knop.push(['Go through the game',()=>naarStand(1)]);
+    say(over+' Your accuracy: '+(hist.rev[+me]??0)+'%. '+tegen()[0]+': '+(hist.rev[+!me]??0)+'%.'+(fout.length?'':' No mistakes, well played!'),knop,true);
+    const d=document.createElement('div');
+    d.className='telling';
+    for(const [o,n] of tel){const e=document.createElement('span');e.textContent=n+' '+o;e.style.background=OORDEEL[o][1];d.append(e)}
+    $('coach').insertBefore(d,$('coach').querySelector('br'));
+    return;
+  }
+  const vorige=fout.filter(i=>i<kijk.i).at(-1),volgende=fout.find(i=>i>kijk.i);
+  if(vorige)knop.push(['Previous mistake',()=>naarStand(vorige)]);
+  if(volgende)knop.push(['Next mistake',()=>naarStand(volgende)]);
+  knop.push(['Summary',()=>{kijk=null;draw();toonRev()}]);
+  if(!kijk.i)return say('Start position. Press the arrow to go through the game.',knop,true);
+  const h=hist[kijk.i-1],ik=h.s.w===me,cp=ik?h.r.cp:-h.r.cp,p=(Math.abs(cp)/100).toFixed(1);
+  const stand=cp>9000?'You are winning by force.':cp<-9000?'You are getting mated.':Math.abs(cp)<50?'The game is about equal.':cp>0?'You are ahead by '+p+'.':'You are behind by '+p+'.';
+  say((ik?'You':tegen()[0])+' played '+h.n+'. '+(h.r.zelfde?'That was the best move. ':'Best was '+h.r.san+' (green arrow). ')+stand,knop,true);
+  const e=document.createElement('div');
+  e.className='telling';
+  const c=document.createElement('span');
+  c.textContent=h.o;c.style.background=OORDEEL[h.o][1];
+  e.append(c);
+  $('coach').prepend(e);
+}
+function toonOver(){if(hist.rev)toonRev();else $('coach').textContent=over}
 // eigen Elo: alleen partijen die van begin tot eind zonder hulp zijn, tellen
 // Glicko: onzeker is hoe weinig we nog van je niveau weten; hoe hoger, hoe groter de stappen
 let mijnElo=300,onzeker=200;
@@ -11090,7 +11203,8 @@ $('op').onclick=()=>say('Resign this game? You will lose '+-eloDelta(0)+' Elo.',
 ],true);
 // pijlen horen bij een stelling: na een zet zijn ze weg
 function pijlLijst(){
-  if(pijlS!==S){pijlS=S;pijlen=[]}
+  const s=beeldS();
+  if(pijlS!==s){pijlS=s;pijlen=[]}
   return pijlen;
 }
 function wisselPijl(f,t){
@@ -11099,7 +11213,9 @@ function wisselPijl(f,t){
 }
 function tekenPijlen(extra){
   const mid=i=>{const v=me?i:63-i;return [(v&7)+.5,(v>>3)+.5]};
-  $('pijlen').innerHTML=[...pijlLijst(),...(extra?[extra]:[])].map(({f,t})=>{
+  // in de analyse wijst een pijl de beste zet aan
+  const r=hist.rev&&kijk&&kijk.h===hist&&kijk.i&&!elders()&&hist[kijk.i-1].r,top=r&&!r.zelfde?[r.top]:[];
+  $('pijlen').innerHTML=[...top,...pijlLijst(),...(extra?[extra]:[])].map(({f,t})=>{
     const a=mid(f),b=mid(t);
     if(f===t)return `<g><circle cx="${a[0]}" cy="${a[1]}" r=".44" stroke-width=".08"/></g>`;
     const dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);
@@ -11111,7 +11227,7 @@ function tekenPijlen(extra){
   }).join('');
 }
 // gepakte stukken per speler en het verschil in punten op het bord
-function buit(){
+function buit(hist){
   const stand=[...hist.map(h=>h.s),S],pak=[[],[]],punt={p:1,n:3,b:3,r:5,q:9,k:0},tel=(b,p)=>b.filter(x=>x===p).length;
   hist.forEach((h,i)=>{
     for(const t of 'pnbrq'){
@@ -11149,7 +11265,7 @@ function turn(){
     pre=null;preVan=-1;
   }
   draw();
-  if(over)return say(over);
+  if(over)return hist.rev?toonRev():say(over);
   if(vooraf)return later(()=>play(vooraf),250);
   if(S.w===me){
     if(!$('zelf').checked)return coach();
@@ -11345,10 +11461,10 @@ function deuntje(){
   }catch{}
 }
 
+// paard g5xf7 met pionnen op c6 en h6 en een paard op f6: de Alien Gambit
+const isAlien=({b},m)=>sq(m.f)+sq(m.t)==='g5f7'&&b[m.f]==='N'&&b[13]==='p'&&b[18]==='p'&&b[21]==='n'&&b[23]==='p';
 function alien(m){
-  const b=S.b;
-  // paard g5xf7 met pionnen op c6 en h6 en een paard op f6: de Alien Gambit
-  if(sq(m.f)+sq(m.t)!=='g5f7'||b[m.f]!=='N'||b[13]!=='p'||b[18]!=='p'||b[21]!=='n'||b[23]!=='p')return false;
+  if(!isAlien(S,m))return false;
   if($('stem').value!=='off')deuntje();
   if(window.speechSynthesis&&$('stem').value!=='off'){
     speechSynthesis.cancel();
@@ -11656,6 +11772,7 @@ function play(m){
   klok();
   if(over)return;
   tijd[+S.w]+=tempo()[1];
+  kijk=null;
   juich=alien(m);
   hist.push({s:S,last,n:san(S,m)});
   if(S.w===me)beoordeel(hist.at(-1),m,juich);
@@ -11682,7 +11799,12 @@ bord.onpointerdown=e=>{
   if(sleep||e.button===1)return;
   const i=veld(e),muis=e.button===2||e.ctrlKey,rechts=muis||e.pointerType==='touch';
   // rechts tekent een pijl, behalve als je een premove klaarzet
-  if(muis&&(S.w===me||les||over||puz||!eigen(i)&&preVan<0)){
+  if(!muis&&kijkNr()!==null){
+    // terug naar de partij; zetten kan alleen in de echte stelling
+    if(!over)naarStand(hist.length);
+    return;
+  }
+  if(muis&&(kijkNr()!==null||S.w===me||les||over||puz||!eigen(i)&&preVan<0)){
     sleep={i,pijl:true};
     bord.setPointerCapture(e.pointerId);
     return;
@@ -11745,7 +11867,7 @@ bord.onpointerup=e=>{
 };
 bord.onpointercancel=()=>{stopSleep();draw()};
 function tap(i){
-  if(les||over||pending||S.w!==me)return;
+  if(les||over||pending||S.w!==me||kijkNr()!==null)return;
   if(tut&&tutKlik(i))return;
   const ms=legal(S).filter(m=>m.f===sel&&m.t===i);
   if(ms.length>1)return clearTimeout(timer),busy=false,vraag=S,draw(),say('Promote to what?',ms.map(m=>[{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[m.p],()=>tryMove(m)]));
@@ -11797,7 +11919,7 @@ function modus(ranked){
   les=pre=vraag=hint=plan=null;preVan=sel=-1;tik=Date.now();
   if(!over)return turn();
   draw();
-  $('coach').textContent=over;
+  toonOver();
 }
 // tutorial: hoofdstukken met lessen, elke les heeft stappen (x)
 // klik = tik deze velden aan, pad = zetten op volgorde (een lijst = meerdere goed), zwart = antwoorden,
@@ -12051,7 +12173,7 @@ function speel(ranked){
   if(!zelfde)return modus(ranked);
   if(!over)return turn();
   draw();
-  $('coach').textContent=over;
+  toonOver();
 }
 async function naarPuzzels(){
   try{await laadPuzzels()}catch{
@@ -12081,7 +12203,7 @@ $('cb').onclick=()=>{
 };
 $('ub').onclick=()=>{
   if(!hist.length||tijd.includes(0))return;
-  stopClip();pre=null;preVan=-1;klok();les=null;
+  stopClip();pre=kijk=null;preVan=-1;klok();les=null;
   clearTimeout(timer);busy=false;
   do{const h=hist.pop();S=h.s;last=h.last}while(hist.length&&S.w!==me);
   sel=-1;hint=pending=null;
