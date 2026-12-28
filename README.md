@@ -13,3 +13,7 @@ Werkt op telefoon en laptop, ook zonder internet.
 - Lettertype Bricolage Grotesque: SIL Open Font License, zie `font-LICENSE.txt`
 
 De coaches zijn fan-made en alleen geïnspireerd op speelstijlen. De echte spelers werken niet mee aan dit spel.
+
+## Online spelen
+
+Online gebruikt Firebase (Authentication en Realtime Database). `online/net-src.js` is de broncode van `net.js`, `online/database.rules.json` zijn de beveiligingsregels. Spelers kiezen een bijnaam en een wachtwoord; er wordt geen e-mailadres gevraagd en er is geen chat. Een account verwijderen kan in het spel zelf.

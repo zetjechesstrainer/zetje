@@ -90,6 +90,26 @@ button:focus-visible{outline:3px solid var(--hint);outline-offset:-3px}
 @keyframes roep{from{transform:scale(.4) rotate(-6deg)}70%{transform:scale(1.08) rotate(2deg)}}
 #pijlen g{opacity:.8;stroke:#1c8f58;fill:#1c8f58}
 #pijlen polyline,#pijlen circle{fill:none}
+.lobby>:not(header):not(#online){display:none!important}
+main:not(.lobby)>#online{display:none}
+.online .geen-net{display:none}
+#online{display:grid;gap:12px;margin-top:12px}
+#online h2{font-size:1.2rem;margin:10px 0 0}
+#online p{margin:0}
+#online form{display:grid;gap:12px}
+#online label{display:grid;gap:4px}
+#online input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--d);border-radius:8px;padding:11px 12px;width:100%}
+#online input:focus-visible{outline:3px solid var(--hint)}
+#online .door{padding:14px;background:var(--hint);border-color:var(--hint);color:#172330;font-weight:700}
+#online .geel{background:var(--hint);border-color:var(--hint);color:#172330}
+#online details>*{margin-top:10px}
+#online .netvoeg{grid-template-columns:1fr auto;align-items:end}
+.netmeld:empty{display:none}
+.netmeld{border-left:5px solid var(--hint);background:var(--panel);padding:10px 14px}
+.netrij{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.netrij>span{flex:1 1 120px;overflow-wrap:anywhere}
+.netrij i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--d);margin-right:8px}
+.netrij i.aan{background:#1c8f58;border-color:#1c8f58}
 .spel{display:contents}
 .alleen #ub,.alleen:not(.puzzel) #hb{display:none}
 .puzzel .klok,.puzzel .spel{display:none}
@@ -105,12 +125,14 @@ a{color:inherit}
 <nav id="menu" aria-label="Choose what to play">
 <button id="m1"><i aria-hidden="true">♞︎</i><b>Training</b><span>Play the computer with a coach, hints and move ratings.</span></button>
 <button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
+<button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span></button>
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 02:17</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 02:29</p>
 </nav>
 <section id="lessen"></section>
+<section id="online"></section>
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
 <div class="klok" id="ck"><div><span id="wie"></span><div class="buit" id="buitHij"></div></div><b>10:00</b></div>
 <div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg><div id="roep" role="status" hidden></div></div>
@@ -119,9 +141,9 @@ a{color:inherit}
 <button id="an" hidden>Analyze game</button>
 <div id="coach" aria-live="polite"></div>
 <div class="row">
-<button id="hb">Hint</button><span class="spel"><button id="ub">Undo</button><button id="nb">New game</button><button id="op" hidden>Resign</button><button id="cb" class="train">Switch sides</button><button id="pz" class="train">Puzzles</button>
-<label>Time <select id="tempo"><optgroup label="Rapid"><option value="600,0" selected>Rapid 10 min</option><option value="900,10">Rapid 15 min + 10 sec</option><option value="1800,0">Rapid 30 min</option></optgroup><optgroup label="Blitz"><option value="180,2">Blitz 3 min + 2 sec</option><option value="300,0">Blitz 5 min</option></optgroup><optgroup label="Bullet"><option value="60,0">Bullet 1 min</option><option value="120,1">Bullet 2 min + 1 sec</option></optgroup></select></label>
-<label>Opponent <select id="lv"></select></label>
+<button id="hb">Hint</button><span class="spel"><button id="ub">Undo</button><button id="nb" class="geen-net">New game</button><button id="op" hidden>Resign</button><button id="dr" hidden>Offer draw</button><button id="cb" class="train">Switch sides</button><button id="pz" class="train">Puzzles</button>
+<label class="geen-net">Time <select id="tempo"><optgroup label="Rapid"><option value="600,0" selected>Rapid 10 min</option><option value="900,10">Rapid 15 min + 10 sec</option><option value="1800,0">Rapid 30 min</option></optgroup><optgroup label="Blitz"><option value="180,2">Blitz 3 min + 2 sec</option><option value="300,0">Blitz 5 min</option></optgroup><optgroup label="Bullet"><option value="60,0">Bullet 1 min</option><option value="120,1">Bullet 2 min + 1 sec</option></optgroup></select></label>
+<label class="geen-net">Opponent <select id="lv"></select></label>
 <label class="train">Your opening <select id="mij"><option value="">Any opening</option></select></label>
 <label class="train">Computer's opening <select id="opn"><option value="">Any opening</option></select></label><button id="ex" class="train">Show example</button></span>
 <label class="train">Coach voice <select id="stem"><option value="w">👽 Witty</option><option value="m">🐈 Pepper</option><option value="g" selected>♟ GothamChess style</option><option value="h">⚡ Hikaru style</option><option value="c">🧭 Carlsen style</option><option value="f">🎯 Fischer style</option><option value="k">🔥 Kasparov style</option><option value="t">🌪 Tal style</option><option value="b">💎 Capablanca style</option><option value="r">🧱 Karpov style</option><option value="p">🏹 Judit Polgár style</option><option value="a">🚀 Anand style</option><option value="off">Voice off</option></select></label>
@@ -134,6 +156,7 @@ a{color:inherit}
 <p>Puzzles come from the <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess open database</a> (CC0), selected by <a href="https://github.com/Iamsdt/chess" target="_blank" rel="noopener">Chess King</a>.</p></details>
 <div id="list"></div>
 </main>
+<script>window.ZETJE_APP=true</script>
 <script>
 const V={p:100,n:320,b:330,r:500,q:900,k:0},NL={p:'',n:'N',b:'B',r:'R',q:'Q',k:'K'},NAAM={n:'knight',b:'bishop',r:'rook',q:'queen'};
 const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
@@ -273,7 +296,8 @@ function san(s,m){
 }
 
 const $=id=>document.getElementById(id);
-let kijk=null,menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
+// net: de online partij die nu loopt (zie net.js), anders null
+let net=null,kijk=null,menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
 const O={
 'Stamford Bridge Gambit':[['d2d4','Start with the queen pawn.'],['d7d5','Black mirrors it.'],['c1f4','The bishop comes out early, before the pawns close it in.'],['b8c6','Black develops.'],['g1f3','A knight toward the center.'],['g8f6','Black does the same.'],['e2e3','Support d4 and open the way for the other bishop.'],['c8f5','Black wants an active bishop too.'],['f1d3','Offer a trade and look at h7.'],['e7e6','Black protects f5.'],['c2c3','A solid pawn wall.'],['f8d6','Black offers to trade the other bishops.'],['f4g3','Step back, and invite Black to take.'],['d6g3','Black takes.'],['h2g3','Take back with the h-pawn. Now your rook on h1 looks down the open h-file.'],['f5d3','Black trades again.'],['d1d3','The queen lands on the diagonal toward h7.'],['f6e4','The knight jumps in and blocks your queen.'],['f3e5','Your knight takes a strong square.'],['c6e5','Black trades it.'],['d4e5','Take back.'],['e8g8','Black castles, right into the open h-file.'],['f2f3','The bait: attack the knight and leave the pawn on g3 for free.'],['e4g3','Black takes the pawn. But that knight was blocking your queen.'],['d3h7','Checkmate! The queen strikes on h7, and the rook on h1 protects her.']],
 'Alien Gambit':[['e2e4','White takes the centre.'],['c7c6','The Caro-Kann.'],['d2d4','Two pawns in the middle.'],['d7d5','Black hits back.'],['b1c3','Defend e4.'],['d5e4','Black takes.'],['c3e4','Take back with the knight.'],['g8f6','Black challenges it.'],['e4g5','The knight jumps forward instead of trading.'],['h7h6','Natural, and this is the trap.'],['g5f7','The Alien Gambit: give a knight to drag the king out.'],['e8f7','Black takes. With good defence Black is better, so attack fast.']],
@@ -319,7 +343,14 @@ const elders=()=>menu||puz||tut;
 function klok(){
   if(SF.denk&&(elders()||over||S.w!==me))stopDenk();
   const nu=Date.now(),k=+S.w;
-  if(hist.length&&!over&&!les&&!elders()){
+  if(net){
+    // online bepaalt de server de tijd; de tegenstander krijgt 2 seconden voor een zet die nog onderweg is
+    if(hist.length&&!over){
+      const t=net.tijden();
+      tijd=t.map(x=>Math.max(0,x));
+      if(t[k]<(S.w===me?0:-2000)&&!net.vlag){net.vlag=true;net.gevlagd(S.w===me)}
+    }
+  }else if(hist.length&&!over&&!les&&!elders()){
     tijd[k]=Math.max(0,tijd[k]-(nu-tik));
     if(!tijd[k]){clearTimeout(timer);busy=false;pending=null;over=S.w===me?'Your time is up. The computer wins.':'The computer is out of time. You win!';over+=eloUit(S.w===me?0:1);say(over);draw()}
   }
@@ -458,8 +489,8 @@ function toonRev(){
   if(!kijk||kijk.h!==hist){
     const tel=Object.keys(OORDEEL).map(o=>[o,hist.filter(h=>h.s.w===me&&h.o===o).length]).filter(x=>x[1]);
     if(fout.length)knop.push(['Show my mistakes',()=>naarStand(fout[0])]);
-    knop.push(['Go through the game',()=>naarStand(1)]);
-    say(over+' Your accuracy: '+(hist.rev[+me]??0)+'%. '+tegen()[0]+': '+(hist.rev[+!me]??0)+'%.'+(fout.length?'':' No mistakes, well played!'),knop,true);
+    knop.push(['Go through the game',()=>naarStand(1)],...(net?net.knoppen():[]));
+    say(over+' Your accuracy: '+(hist.rev[+me]??0)+'%. '+(net?net.naam:tegen()[0])+': '+(hist.rev[+!me]??0)+'%.'+(fout.length?'':' No mistakes, well played!'),knop,true);
     const d=document.createElement('div');
     d.className='telling';
     for(const [o,n] of tel){const e=document.createElement('span');e.textContent=n+' '+o;e.style.background=OORDEEL[o][1];d.append(e)}
@@ -473,7 +504,7 @@ function toonRev(){
   if(!kijk.i)return say('Start position. Press the arrow to go through the game.',knop,true);
   const h=hist[kijk.i-1],ik=h.s.w===me,cp=ik?h.r.cp:-h.r.cp,p=(Math.abs(cp)/100).toFixed(1);
   const stand=cp>9000?'You are winning by force.':cp<-9000?'You are getting mated.':Math.abs(cp)<50?'The game is about equal.':cp>0?'You are ahead by '+p+'.':'You are behind by '+p+'.';
-  say((ik?'You':tegen()[0])+' played '+h.n+'. '+(h.r.zelfde?'That was the best move. ':'Best was '+h.r.san+' (green arrow). ')+stand,knop,true);
+  say((ik?'You':net?net.naam:tegen()[0])+' played '+h.n+'. '+(h.r.zelfde?'That was the best move. ':'Best was '+h.r.san+' (green arrow). ')+stand,knop,true);
   const e=document.createElement('div');
   e.className='telling';
   const c=document.createElement('span');
@@ -521,21 +552,24 @@ function eloUit(score){
 }
 function toonElo(){
   const vast=loopt();
-  $('mijnElo').textContent=$('zelf').checked?' ('+mijnElo+')':'';
+  $('mijnElo').textContent=$('zelf').checked&&!net?' ('+mijnElo+')':'';
   // tijdens een partij die telt, liggen de instellingen vast
   for(const id of ['lv','tempo','mij','opn','cb','ex','pz'])$(id).disabled=vast;
-  $('titel').textContent=menu?'Zetje':puz?'Puzzles':tut?'Tutorial':$('zelf').checked?'Ranked':'Training';
+  $('titel').textContent=net||document.querySelector('main').classList.contains('lobby')?'Online':menu?'Zetje':puz?'Puzzles':tut?'Tutorial':$('zelf').checked?'Ranked':'Training';
   $('m2t').textContent='No help, and every game counts. Your Elo: '+Object.entries(elos).map(([n,e])=>n+' '+e[1]).join(', ')+'.';
   $('m3t').textContent='10,000 puzzles that match your level. Your puzzle rating is '+pzElo+'.';
   $('nb').hidden=vast;
-  $('op').hidden=!vast;
+  $('op').hidden=net?!!over:!vast;
+  $('op').textContent=net&&hist.length<2?'Call off':'Resign';
+  $('dr').hidden=!net||!!over||hist.length<2;
 }
 function wachtTekst(){
   let t=check(S)?"You're in check.":'Your move.';
   if(rated&&!loopt())t+=' This game counts for your '+soort()+' Elo. Win '+teken(eloDelta(1))+', draw '+teken(eloDelta(.5))+', loss '+teken(eloDelta(0))+'.';
   $('coach').textContent=t;
 }
-$('op').onclick=()=>say('Resign this game? You will lose '+-eloDelta(0)+' Elo.',[
+$('dr').onclick=()=>net&&net.remise().catch(()=>{});
+$('op').onclick=()=>net?net.vraagWeg():say('Resign this game? You will lose '+-eloDelta(0)+' Elo.',[
   ['Yes, resign',()=>{
     if(!loopt())return;
     clearTimeout(timer);busy=false;
@@ -600,6 +634,7 @@ function buit(hist){
 function turn(){
   if(menu)return draw();
   over=result();
+  if(over&&net)over=over.replace('the computer',net.naam).replace(' Press Undo to try again.','');
   if(over)over+=eloUit(legal(S).length||!check(S)?.5:S.w===me?0:1);
   const vooraf=!over&&S.w===me&&pre&&legal(S).find(m=>m.f===pre.f&&m.t===pre.t);
   if(over||S.w===me){
@@ -608,12 +643,17 @@ function turn(){
     pre=null;preVan=-1;
   }
   draw();
-  if(over)return hist.rev?toonRev():say(over);
+  if(over)return hist.rev?toonRev():say(over,net?net.knoppen():[]);
   if(vooraf)return later(()=>play(vooraf),250);
   if(S.w===me){
     if(!$('zelf').checked)return coach();
     denkMee();
     return wachtTekst();
+  }
+  if(net){
+    juich=false;
+    $('coach').textContent='Waiting for '+net.naam+'…';
+    return;
   }
   say(juich?'👽 ALIEN GAMBIT! MY GAMBIT! MY LEGACY! MY PRECIOUSSS…':tegen()[0]+' is thinking…');
   juich=false;
@@ -1174,16 +1214,19 @@ function beoordeel(h,m,isAlien){
     else if(!over)spreek(h.o+'.');
   },40);
 }
-function play(m){
+// ver: zet die van de online tegenstander komt
+function play(m,ver){
   clearTimeout(timer);busy=false;
   klok();
   if(over)return;
-  tijd[+S.w]+=tempo()[1];
+  if(!net)tijd[+S.w]+=tempo()[1];
   kijk=null;
   juich=alien(m);
   hist.push({s:S,last,n:san(S,m)});
-  if(S.w===me&&!(rated&&isTop()))beoordeel(hist.at(-1),m,juich);
+  if(S.w===me&&!net&&!(rated&&isTop()))beoordeel(hist.at(-1),m,juich);
   S=make(S,m);last=m;sel=-1;hint=pending=null;
+  // pas versturen als de zet hier verwerkt is, want het antwoord van de server komt meteen terug
+  if(net&&!ver)net.stuur(uci(m),hist.length-1);
   turn();
 }
 function tryMove(m){
@@ -1564,6 +1607,12 @@ async function tutHint(){
   draw();
 }
 function naarMenu(){
+  if(net){
+    if(!over)return net.vraagWeg();
+    net.sluit(true);
+  }
+  document.querySelector('main').classList.remove('lobby');
+  window.ZNET?.stop();
   klok();
   menu=true;les=null;
   if(puz)puzzelUit();
@@ -1594,6 +1643,16 @@ async function naarPuzzels(){
   }
   menu=true;modus(false);uitMenu();puzzel();
 }
+// online spelen zit alleen in de app op de website; de code wordt pas geladen als je hem nodig hebt
+let netLaad;
+const script=src=>new Promise((ok,nee)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=nee;document.head.append(e)});
+const laadNet=()=>netLaad||=script('online-config.js').then(()=>{if(!window.ZETJE_ONLINE)throw new Error('leeg');return script('net.js')}).catch(e=>{netLaad=null;throw e});
+$('m5').onclick=async()=>{
+  if(!window.ZETJE_APP){const a=document.createElement('a');a.href='https://zetjechesstrainer.github.io/zetje/';a.target='_blank';a.rel='noopener';a.click();return}
+  try{await laadNet();window.ZNET.lobby()}catch(e){$('m5t').textContent=e&&e.message==='leeg'?'Online play is almost ready. Check back soon.':'Online play did not load. Check your connection and try again.'}
+};
+if(!window.ZETJE_APP)$('m5t').textContent='Play against friends in the free Zetje app. Opens in your browser.';
+else try{if(localStorage.getItem('netIn'))setTimeout(()=>laadNet().catch(()=>{}),1500)}catch{}
 $('mm').onclick=naarMenu;
 $('m1').onclick=()=>speel(false);
 $('m2').onclick=()=>speel(true);
