@@ -242,7 +242,7 @@ async function verreken(){
   for(let i=0;i<3;i++){
     if(await lees('games/'+g+'/r').catch(()=>null))break;
     const a=await scoreVan(s.w,srt),b=await scoreVan(s.b,srt),punt=win==='d'?.5:win==='w'?1:0,kans=1/(1+10**((elo(b)-elo(a))/400));
-    try{await update(r('/'),{['ratings/'+s.w+'/'+srt]:nieuweElo(a,punt,kans,g),['ratings/'+s.b+'/'+srt]:nieuweElo(b,1-punt,1-kans,g),['games/'+g+'/r']:true});break}
+    try{await update(r('/'),{['ratings/'+s.w+'/'+srt]:nieuweElo(a,punt,kans,g),['ratings/'+s.b+'/'+srt]:nieuweElo(b,1-punt,1-kans,g),['games/'+g+'/r']:true});telPartij();break}
     catch{await new Promise(k=>setTimeout(k,500+Math.random()*500))}
   }
   const na=await scoreVan(ik,srt);
@@ -343,6 +343,11 @@ function botSchrijf(i,u,p){
   spel.m[k]=z;
   set(r('botspel/'+ik+'/m/'+k),z).catch(()=>{});
 }
+// teller voor het menu: alleen partijen die echt uitgespeeld zijn
+async function telPartij(){
+  for(let k=0;k<4;k++)try{return await set(r('teller'),(await lees('teller')||0)+1)}
+  catch{await new Promise(k=>setTimeout(k,300+Math.random()*900))}
+}
 async function verrekenBot(){
   const n=net;
   if(n.verwerkt||!spel.end)return;
@@ -368,7 +373,7 @@ async function telBot(s){
     if(regelsOud)return;
     voor=elo(a);
     const v=nieuweElo(a,punt,kansVan(voor,s.e),'bot');
-    try{await update(r('/'),{['ratings/'+ik+'/'+s.s]:v,['botspel/'+ik+'/r']:true});na=v.e;break}
+    try{await update(r('/'),{['ratings/'+ik+'/'+s.s]:v,['botspel/'+ik+'/r']:true});na=v.e;telPartij();break}
     catch{await new Promise(k=>setTimeout(k,2500))}
   }
   if(!na)return;
@@ -448,7 +453,7 @@ async function arenaStap(){
     win=v>2?'w':v<-2?'b':'d';
   }
   if(win){
-    a.klaar=Date.now();
+    a.klaar=Date.now();telPartij();
     const p=win==='d'?.5:win==='w'?1:0;
     botUitslag(a.i[0],a.e[1],p);botUitslag(a.i[1],a.e[0],1-p);
     leerVan(a.z,p,kansVan(a.e[0],a.e[1]));

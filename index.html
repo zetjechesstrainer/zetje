@@ -120,12 +120,22 @@ main:not(.online)>#chat{display:none}
 .netmeld{border-left:5px solid var(--hint);background:var(--panel);padding:10px 14px}
 .netrij{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .netrij>span{flex:1 1 120px;overflow-wrap:anywhere}
+#m5 i{grid-row:span 3}
+#m5s{grid-column:2;margin-top:4px}
+#m5s::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#1c8f58;margin-right:7px}
+#m5s[hidden]{display:none}
 .netrij i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--d);margin-right:8px}
 .netrij i.aan{background:#1c8f58;border-color:#1c8f58}
 .spel{display:contents}
 .alleen #ub,.alleen:not(.puzzel) #hb{display:none}
 .puzzel .klok,.puzzel .spel{display:none}
 .pzinfo{opacity:.8;font-size:.9rem}
+.pzinfo:has(.leesknop){display:flex;align-items:center;gap:6px;opacity:1;margin-bottom:8px}
+.pzinfo:has(.leesknop) span{flex:1}
+#coach .leesknop{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0}
+.zin{border-radius:4px;transition:background .15s}
+.zin.lees{background:color-mix(in srgb,var(--hint) 32%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 32%,transparent)}
+@media (prefers-reduced-motion:reduce){.zin{transition:none}}
 details{margin-top:14px}
 a{color:inherit}
 #board button::before{content:attr(data-c);text-shadow:none;position:absolute;left:3px;bottom:1px;font:700 11px/1.2 sans-serif;color:#172330}
@@ -137,11 +147,11 @@ a{color:inherit}
 <nav id="menu" aria-label="Choose what to play">
 <button id="m1"><i aria-hidden="true">♞︎</i><b>Training</b><span>Play the computer with a coach, hints and move ratings.</span></button>
 <button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
-<button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span></button>
+<button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span><span id="m5s" hidden></span></button>
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 03:29</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 03:57</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>
@@ -1414,8 +1424,10 @@ const TUT=[
     {t:'The board',x:[
       {f:START,s:'Chess is a battle between two armies of 16 pieces. White moves first, then you take turns. Trap the enemy king and you win.'},
       {f:'8/8/8/8/8/8/8/8',klik:['e4','b7','g2'],s:'Every square has a name: first the letter, then the number. Tap square e4.',uitleg:['Yes! Now find b7.','Good. Last one: g2.'],goed:'You can read the board now. Moves are written with these names.'}]},
+    {t:'The starting position',x:[
+      {f:START,klik:['a1','d1','e8'],fout:'Not that one. Look at the picture on each piece.',s:'Learn how the pieces stand. The rooks are in the corners, next to them the knights, then the bishops. Tap the white rook on the left.',uitleg:['Right. The queen starts on a square of her own color. Tap the white queen.','Good. The king stands next to his queen. Now tap the black king.'],goed:'You can set up a real board now. Remember: a white square in the right corner, and the queen on her own color.'}]},
     {t:'The pawn',x:[
-      {f:'7k/8/8/3p4/8/8/4P3/K7',pad:['e2e4','e4d5'],pijl:['e2e4'],s:'A pawn walks straight ahead, one square at a time. On its very first move it may go two. Move from e2 to e4.',uitleg:['Pawns capture differently: one square diagonally. Take the black pawn.'],goed:'Straight to walk, diagonal to capture. A pawn is worth 1 point.'},
+      {f:'7k/8/8/3p4/8/8/4P3/K7',pad:['e2e4','e4d5'],pijl:['e2e4'],s:'A pawn walks straight ahead, one square at a time. On its very first move it may go two. Tap a piece to see where it can go. Move from e2 to e4.',uitleg:['Pawns capture differently: one square diagonally. Take the black pawn.'],goed:'Straight to walk, diagonal to capture. A pawn is worth 1 point.'},
       {f:'7k/8/8/4p3/3PP3/8/8/K7',pad:['d4e5'],s:'The pawn on e4 is stuck, because pawns cannot capture straight ahead. Which of your pawns can take on e5?',fout:'That pawn moves, but it takes nothing. Look for a diagonal capture.',goed:'Right. Pawns never move backwards, so think before you push one.'}]},
     {t:'The rook',x:[
       {f:'7k/8/1p4p1/8/8/1R6/8/K7',alles:true,s:'A rook moves in straight lines, as far as it likes. Take both black pawns.',goed:'Well done. A rook is worth 5 points.'},
@@ -1446,8 +1458,13 @@ const TUT=[
       {f:'4k3/8/8/8/8/8/5PPP/r5K1',vraag:['Check','Checkmate','Stalemate'],juist:1,s:'White to move. And this?',fout:'The rook gives check. Can the king go anywhere?',goed:'Checkmate. A little hole in the pawn wall would have saved him.'},
       {f:'7k/5Q2/8/8/8/8/8/K7',z:'b',vraag:['Check','Checkmate','Stalemate'],juist:2,s:'Black to move. And this one?',fout:'Is anything attacking the black king right now? Can he move?',goed:'Stalemate: no check, but no legal move either. The game is a draw.'},
       {f:'k7/8/1K6/8/8/8/8/2Q5',mat1:true,s:'You are winning, but be careful: one queen move is stalemate. Find checkmate instead.',goed:'That is how you win it. Always leave the king a move, or give mate.'}]},
+    {t:'More ways to draw',x:[
+      {f:'4k3/8/8/8/8/8/8/4KB2',vraag:['White can win','It is a draw'],juist:1,s:'White has an extra bishop. Can White still win this?',fout:'Try to picture a checkmate with only a king and a bishop. There is none.',goed:'A draw. A king with one bishop or one knight can never give checkmate.'},
+      {f:'6k1/6p1/8/7Q/1r6/8/1q3PPP/6K1',pad:['h5e8','e8h5','h5e8'],zwart:['g8h7','h7g8'],pijl:['b2b1'],s:'You are behind, and Black threatens checkmate on b1. But you can save the game by giving check again and again. Start with your queen to e8.',fout:'Keep giving check, between e8 and h5.',uitleg:['The king has only one square. Give check again on h5.','He has to go back. And once more, on e8.'],goed:'The same position keeps coming back. After the third time it is a draw. This is called perpetual check.'}]},
     {t:'Win with two rooks',x:[
-      {f:'8/8/8/3k4/8/8/8/RR4K1',mat:true,pijl:['a1a4'],s:'Now for real: the computer defends. Your rooks take turns, like climbing a ladder, and push the king to the edge. Start by cutting him off on row 4, and stay away from him.',goed:'Checkmate with the ladder. You can win this endgame every time now.'}]}
+      {f:'8/8/8/3k4/8/8/8/RR4K1',mat:true,pijl:['a1a4'],s:'Now for real: the computer defends. Your rooks take turns, like climbing a ladder, and push the king to the edge. Start by cutting him off on row 4, and stay away from him.',goed:'Checkmate with the ladder. You can win this endgame every time now.'}]},
+    {t:'Win with the queen',x:[
+      {f:'8/8/8/4k3/8/8/8/KQ6',mat:true,volg:'Make his box smaller, and bring your own king closer.',s:'One queen is enough, but she needs help from your king. Use the queen to lock the black king in a smaller and smaller box. When he is at the edge, walk your king to him. Always leave him a move, or it is stalemate.',goed:'Checkmate with king and queen. This happens in very many games, so it is worth practicing twice.'}]}
   ]},
   {n:'Special moves',l:[
     {t:'Castling',x:[
@@ -1464,6 +1481,10 @@ const TUT=[
     {t:'What is it worth?',x:[
       {f:'r3k3/8/8/3q4/8/2N5/8/4K3',pad:['c3d5'],s:'Pawn 1, knight 3, bishop 3, rook 5, queen 9. Always look for a piece you can take for free.',goed:'A free queen. Check every move whether your opponent left something.'},
       {f:'4k3/3n4/8/8/8/8/8/3RK3',vraag:['Good idea','Bad idea'],juist:1,pijl:['d1d7'],s:'Your rook can take the knight. But look who guards it. Is it a good idea?',fout:'After you take, the king takes back. Count the points.',goed:'You would win 3 points and lose 5. Count before you capture.'}]},
+    {t:'Save your piece',x:[
+      {f:'4k3/8/8/3p4/4N3/8/8/4K3',pad:[['e4c3','e4c5','e4d2','e4d6','e4f2','e4f6','e4g3','e4g5']],pijl:['d5e4'],s:'A pawn attacks your knight. You have three ways to save a piece. The first: move it away.',fout:'Then the pawn takes your knight. Move the knight itself.',goed:'Safe. Always look where your opponent is aiming.'},
+      {f:'4r1k1/8/8/8/4N3/8/3P1PPP/6K1',pad:[['d2d3','f2f3']],pijl:['e8e4'],s:'The second way: protect it. A rook attacks your knight. Protect him with a pawn.',fout:'Use a pawn that can take back on e4 if the rook captures.',goed:'If the rook takes, your pawn takes back. You lose 3 points and win 5.'},
+      {f:'7k/8/8/3b4/4N3/2N5/8/6K1',pad:['c3d5'],pijl:['d5e4'],s:'The third way is the best one: take the attacker.',fout:'Which of your pieces can take the bishop on d5?',goed:'The attack is gone, and you won a bishop.'}]},
     {t:'The fork',x:[
       {f:'r3k3/8/8/1N6/8/8/8/7K',pad:['b5c7','c7a8'],zwart:['e8d7'],s:'A fork attacks two pieces at once. Find the knight move that attacks the king and the rook.',fout:'Look for a jump that gives check.',uitleg:['The king had to move. Now collect the rook.'],goed:'A rook for free. Knights are great at forks.'},
       {f:'7k/8/2n1n3/8/3P4/8/8/K7',pad:['d4d5'],s:'Even a pawn can do it. Attack both knights with one move.',goed:'They cannot both escape. One pawn wins a piece.'}]},
@@ -1473,13 +1494,29 @@ const TUT=[
     {t:'The skewer',x:[
       {f:'4q3/8/8/4k3/8/8/6PP/R6K',pad:['a1e1','e1e8'],zwart:['e5d4'],s:'A skewer is a pin the other way around: the valuable piece stands in front. Attack the king, with the queen behind him.',uitleg:['The king had to step aside. What was hiding behind him?'],goed:'A whole queen. Look for pieces that stand in one line.'}]},
     {t:'The hidden attack',x:[
-      {f:'4k3/8/8/8/q7/8/4B3/4R1K1',pad:['e2d1'],s:'Move your bishop and the rook behind it suddenly gives check. Pick a square where the bishop attacks the queen at the same time.',fout:'The rook gives check, but your bishop could do more. Which square attacks the queen on a4 without being next to her?',goed:'Two attacks in one move. Black has to save the king, and the queen falls.'}]}
+      {f:'4k3/8/8/8/q7/8/4B3/4R1K1',pad:['e2d1'],s:'Move your bishop and the rook behind it suddenly gives check. Pick a square where the bishop attacks the queen at the same time.',fout:'The rook gives check, but your bishop could do more. Which square attacks the queen on a4 without being next to her?',goed:'Two attacks in one move. Black has to save the king, and the queen falls.'}]},
+    {t:'Remove the guard',x:[
+      {f:'5rk1/5ppp/5n2/6B1/8/3Q4/2B5/6K1',pad:['g5f6','d3h7'],zwart:['g7f6'],pijl:['f6h7'],s:'You want to give checkmate on h7, but the knight on f6 guards that square. Get rid of the guard first.',fout:'The knight still guards h7. Which piece can take him?',uitleg:['Black took back, but now nobody guards h7. Finish it.'],goed:'Checkmate. If a piece stands in your way, ask what it is guarding, and take it.'}]}
+  ]},
+  {n:'Endgames',l:[
+    {t:'The pawn race',x:[
+      {f:'8/8/8/7k/P7/8/8/7K',vraag:['Yes','No'],juist:1,pijl:['a4a8'],s:'White to move. The pawn runs to a8 to become a queen. Can the black king catch him?',fout:'Count the moves. The pawn needs four. How many does the king need?',goed:'The pawn needs 4 moves, the king 7. In that case, just run.'},
+      {f:'8/8/4k3/8/P7/8/8/7K',vraag:['Yes','No'],juist:0,pijl:['a4a8'],s:'Now the black king is closer. White moves first. Can he catch the pawn this time?',fout:'Count again. How many moves does the king need to reach a8?',goed:'The king needs 4 moves as well, so he takes the new queen right away. Count before you run.'}]},
+    {t:'The king helps',x:[
+      {f:'4k3/8/4K3/4P3/8/8/8/8',pad:['e6d6','e5e6','e6e7','d6d7','e7e8'],zwart:['e8d8','d8e8','e8f7','f7g7'],pijl:['e6d6'],s:'In the endgame your king is a strong piece. Let him walk in front of the pawn and clear the way. Step aside first: king to d6.',fout:'That is not the plan here. Press Hint to see the move.',uitleg:['Now push the pawn to e6.','Push again, to e7.','The black king has to leave. Guard the last square: king to d7.','Nobody can stop you now. Make a queen.'],goed:'King first, pawn second. That is how most pawn endgames are won.'}]}
   ]},
   {n:'Your first game',l:[
     {t:'A good start',x:[
-      {f:START,c:'KQkq',pad:['e2e4','g1f3','f1c4','e1g1'],zwart:['e7e5','b8c6','f8c5'],s:'Four moves that are almost always good. First, put a pawn in the center: e2 to e4.',uitleg:['Black does the same. Now bring out a knight and attack that pawn: g1 to f3.','Black defends. Bring your bishop to an active square: f1 to c4.','Your king still stands in the middle. Castle: e1 to g1.'],goed:'Center, knights and bishops out, king safe. You just played the Italian Game.'}]},
+      {f:START,c:'KQkq',pad:['e2e4','g1f3','f1c4','e1g1'],zwart:['e7e5','b8c6','f8c5'],s:'Four moves that are almost always good. First, put a pawn in the center: e2 to e4.',uitleg:['Black does the same. Now bring out a knight and attack that pawn: g1 to f3.','Black defends. Bring your bishop to an active square: f1 to c4.','Your king still stands in the middle. Castle: e1 to g1.'],goed:'Center, knights and bishops out, king safe. You just played the Italian Game.'},
+      {f:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',vraag:['Bring out the queen','Bring out a knight','Move the same pawn'],juist:1,s:'Both sides moved a pawn. What is the best plan for White now?',fout:'The pawn is stuck, and an early queen gets chased around. What else can come out?',goed:'Knights and bishops first. Bring out every piece once before you move one twice.'}]},
     {t:'Do not fall for this',x:[
       {f:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',z:'b',c:'KQkq',pad:[['g7g6','d8e7','d8f6']],pijl:['h5f7','c4f7'],s:'You are Black now. White wants to give checkmate on f7. Stop it. Before every move, ask yourself: what does my opponent want?',fout:'White would still play queen takes f7, checkmate. Guard f7 or block the queen.',goed:'Threat stopped. Many beginners lose to this, but not you.'}]},
+    {t:'Final test',x:[
+      {f:'6k1/5ppp/8/8/2b5/8/5PPP/2R3K1',pad:['c1c4'],s:'Five questions, without telling you what to look for. White to move. Find the best move.',fout:'Did Black leave something unprotected?',goed:'A free bishop. One.'},
+      {f:'k7/7R/8/8/8/8/8/1K4R1',pad:['g1g8'],s:'White to move. Find the best move.',fout:'The king has very little room.',goed:'Checkmate with two rooks. Two.'},
+      {f:'q3k3/8/8/3N4/8/8/8/4K3',pad:['d5c7','c7a8'],zwart:['e8d7'],s:'White to move. Find the best move.',fout:'Can your knight attack two pieces at once?',uitleg:['Check. Now collect your prize.'],goed:'A fork that wins the queen. Three.'},
+      {f:'3r2k1/5ppp/8/8/8/8/R4PPP/6K1',pad:[['h2h3','h2h4','g2g3','g2g4','f2f3','f2f4','g1f1','a2a1']],s:'White to move. Black is threatening something. Find a move that stops it.',fout:'Then the black rook goes to d1 and it is checkmate. Give your king some air, or guard the first row.',goed:'No more back-rank mate. Four.'},
+      {f:'4k3/1p6/2r5/8/2Q5/8/8/4K3',vraag:['Good idea','Bad idea'],juist:1,pijl:['c4c6'],s:'Last one. Should White take the rook with the queen?',fout:'Look at the pawn on b7.',goed:'Bad idea: the pawn takes your queen. All five done. You are ready.'}]},
     {t:'Ready to play',x:[
       {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Start in Training against Keano. The coach helps you.',eind:true}]}
   ]}
@@ -1487,6 +1524,47 @@ const TUT=[
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
 let tutKlaar=[];
 try{tutKlaar=JSON.parse(localStorage.getItem('tutorial'))||[]}catch{}
+// voorlezen: zin voor zin, en de zin die je hoort licht op
+let leesAan=true,leesNr=0,leesRij=[];
+try{leesAan=localStorage.getItem('voorlezen')!=='0'}catch{}
+function leesStop(){
+  leesNr++;leesRij=[];
+  window.speechSynthesis?.cancel();
+  for(const z of document.querySelectorAll('#coach .lees'))z.classList.remove('lees');
+}
+// e4 klinkt beter als "E 4"
+const uitspraak=t=>t.replace(/\b([a-h])([1-8])\b/g,(_,l,c)=>l.toUpperCase()+' '+c).replace(/\b([a-h])-file\b/g,(_,l)=>l.toUpperCase()+' file');
+function leesVoor(){
+  leesStop();
+  if(!leesAan||!window.speechSynthesis)return;
+  const k=$('stem').value==='off'?'g':$('stem').value,wie=PERSOON[k],nr=leesNr,stem=stemVan(k),zeg=(t,z)=>{
+    const u=new SpeechSynthesisUtterance(uitspraak(t));
+    u.lang='en-US';u.rate=Math.min(1,(wie.rate||1)*.95);u.pitch=wie.pitch||1;
+    if(stem)u.voice=stem;
+    if(z){
+      u.onstart=()=>{if(nr===leesNr)z.classList.add('lees')};
+      u.onend=u.onerror=()=>z.classList.remove('lees');
+    }
+    leesRij.push(u);speechSynthesis.speak(u);
+  };
+  for(const z of document.querySelectorAll('#coach .zin'))zeg(z.textContent,z);
+  if(tut.s.vraag&&!tut.klaar)zeg(tut.s.vraag.join(', or ')+'?');
+}
+const LUID='<path d="M4 9v6h4l5 4V5L8 9z"/>',icoon=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+function leesKnoppen(){
+  if(!window.speechSynthesis)return [];
+  const maak=(naam,teken,doe)=>{const b=document.createElement('button');b.className='leesknop';b.title=naam;b.setAttribute('aria-label',naam);b.innerHTML=icoon(teken);b.onclick=doe;return b};
+  const aan=maak(leesAan?'Turn reading off':'Turn reading on',LUID+(leesAan?'<path d="M16 9q3 3 0 6M19 6q6 6 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'),()=>{
+    leesAan=!leesAan;
+    try{localStorage.setItem('voorlezen',leesAan?'1':'0')}catch{}
+    const nieuw=leesKnoppen();
+    for(const b of $('coach').querySelectorAll('.leesknop'))b.remove();
+    $('coach').querySelector('.pzinfo').append(...nieuw);
+    nieuw.at(-1).focus();
+    leesVoor();
+  });
+  return leesAan?[maak('Read again','<path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4"/>',leesVoor),aan]:[aan];
+}
 function tutTekst(tekst){
   const les=LES[tut.l],s=tut.s,knop=[];
   if(s.eind)knop.push(['Start training',()=>{tutAf();tutUit();$('lv').value=0;toonTegen();reset()}],['Try puzzles',()=>{tutAf();naarPuzzels()}]);
@@ -1500,8 +1578,12 @@ function tutTekst(tekst){
   say(tekst,knop,true);
   const d=document.createElement('div');
   d.className='pzinfo';
-  d.textContent=les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
+  const kop=document.createElement('span');
+  kop.textContent=les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
+  d.append(kop,...leesKnoppen());
+  $('coach').firstChild.replaceWith(...tekst.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']}));
   $('coach').prepend(d);
+  leesVoor();
   $('coach').classList.toggle('goed',tut.klaar&&!!s.goed);
 }
 function tutAf(){
@@ -1529,12 +1611,13 @@ function tutZetOp(){
 }
 function tutToon(l,x){
   const s=LES[l].x[x];
-  Object.assign(tut,{l,x,s,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag)});
+  Object.assign(tut,{l,x,s,mis:0,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag)});
   document.querySelector('main').classList.remove('lijst');
   tutZetOp();
   tutTekst(s.s);
 }
 function tutLijst(){
+  leesStop();
   clearTimeout(timer);busy=false;tut.s=null;
   document.querySelector('main').classList.add('lijst');
   const vak=$('lessen'),maak=(soort,tekst,klas)=>{const e=document.createElement(soort);e.textContent=tekst;if(klas)e.className=klas;return e};
@@ -1550,7 +1633,7 @@ function tutLijst(){
   }
   let nr=0;
   for(const h of TUT){
-    vak.append(maak('h2',h.n));
+    vak.append(maak('h2',h.n+' ('+h.l.filter(l=>tutKlaar.includes(l.t)).length+' of '+h.l.length+')'));
     const rij=maak('div','','lesrij');
     for(const l of h.l){
       const k=nr++,gedaan=tutKlaar.includes(l.t),b=maak('button',(gedaan?'\u2713 ':'')+l.t,gedaan?'af':'');
@@ -1565,11 +1648,14 @@ function tutLijst(){
 function tutorial(){
   clearTimeout(timer);busy=false;
   tut={bewaar:{S,me,hist,last,tijd,over}};
+  $('stem').parentElement.hidden=true;
   document.querySelector('main').classList.add('puzzel');
   draw();
   tutLijst();
 }
 function tutUit(){
+  leesStop();
+  $('stem').parentElement.hidden=false;
   const b=tut.bewaar;
   clearTimeout(timer);busy=false;tut=null;
   ({S,me,hist,last,tijd,over}=b);
@@ -1582,12 +1668,13 @@ function tutKlik(i){
   const s=tut.s;
   if(!s||!s.klik)return false;
   if(tut.klaar)return true;
-  if(sq(i)!==s.klik[tut.stap]){tutTekst('That is '+sq(i)+'. Look for '+s.klik[tut.stap]+': letter below, number on the left.');return true}
+  if(sq(i)!==s.klik[tut.stap]){tutTekst(s.fout||'That is '+sq(i)+'. Look for '+s.klik[tut.stap]+': letter below, number on the left.');tutHelp();return true}
   tut.stap++;hint={f:i,t:i};draw();hint=null;
   tut.klaar=tut.stap===s.klik.length;
   tutTekst(tut.klaar?s.goed:s.uitleg[tut.stap-1]);
   return true;
 }
+const stukken=s=>s.b.filter(p=>p&&'QR'.includes(p)).length;
 function tutZet(m){
   const s=tut.s,mis=t=>{tutZetOp();tutTekst(t)};
   sel=-1;hint=null;
@@ -1596,14 +1683,15 @@ function tutZet(m){
   const n=make(S,m),klem=!legal(n).length,mat=klem&&check(n);
   if(s.pad&&!s.pad[tut.stap].includes(uci(m).slice(0,4))){
     draw();
-    return tutTekst('Not that one. '+(s.fout||(tut.stap?s.uitleg[tut.stap-1]:s.s)));
+    tutTekst('Not that one. '+(s.fout||(tut.stap?s.uitleg[tut.stap-1]:s.s)));
+    return tutHelp();
   }
   if((s.mat1||s.mat)&&klem&&!mat)return mis('That is stalemate: Black is not in check but cannot move, so it is a draw. Try again.');
-  if(s.mat1&&!mat){draw();return tutTekst(check(n)?'That is check, but the king can escape. Look for a move with no way out.':'That is not checkmate yet. Try again, or press Hint.')}
+  if(s.mat1&&!mat){draw();tutTekst(check(n)?'That is check, but the king can escape. Look for a move with no way out.':'That is not checkmate yet. Try again, or press Hint.');return tutHelp()}
   S=n;last=m;tut.stap++;
   tut.klaar=!!(s.vrij||s.mat1||(s.mat?mat:s.alles?!S.b.includes('p'):tut.stap===s.pad.length));
   if(s.alles&&!tut.klaar&&s.max&&tut.stap>=s.max)return mis('Out of moves. It can be done in '+s.max+'. Try another route.');
-  if(s.mat&&!tut.klaar&&tut.stap>=40)return mis('That took very long. Start again: let the rooks take turns giving check.');
+  if(s.mat&&!tut.klaar&&tut.stap>=40)return mis('That took very long. Start again, and press Hint if you get stuck.');
   const zwart=s.mat?()=>best(S,1,30)[0]:s.zwart&&s.zwart[tut.stap-1]?()=>zoekZet(S,s.zwart[tut.stap-1]):null;
   if(tut.klaar||!zwart){
     // zonder tegenzet blijf jij aan zet tot de opdracht klaar is
@@ -1618,9 +1706,11 @@ function tutZet(m){
     const r=zwart();
     S=make(S,r);last=r;
     draw();
-    tutTekst(s.mat?(S.b.filter(p=>p==='R').length<2?'Careful, you lost a rook. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. Push him one row further.'):s.uitleg[t.stap-1]);
+    tutTekst(s.mat?(stukken(S)<stukken(leesFen(s.f+' w - -'))?'Careful, you lost a piece. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. '+(s.volg||'Push him one row further.')):s.uitleg[t.stap-1]);
   },600);
 }
+// twee keer mis: laat de zet zien
+function tutHelp(){if(++tut.mis>=2)tutHint()}
 async function tutHint(){
   const s=tut.s,t=tut;
   if(!s||tut.klaar||S.w!==me)return;
@@ -1650,6 +1740,7 @@ function naarMenu(){
   clearTimeout(timer);busy=false;vraag=null;sel=-1;
   stopClip();stopSleep();window.speechSynthesis?.cancel();
   document.querySelector('main').classList.add('start');
+  toonTeller();
   draw();
   scrollTo(0,0);
 }
@@ -1676,7 +1767,23 @@ async function naarPuzzels(){
 // online spelen zit alleen in de app op de website; de code wordt pas geladen als je hem nodig hebt
 let netLaad;
 const script=src=>new Promise((ok,nee)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=nee;document.head.append(e)});
-const laadNet=()=>netLaad||=script('online-config.js').then(()=>{if(!window.ZETJE_ONLINE)throw new Error('leeg');return script('net.js')}).catch(e=>{netLaad=null;throw e});
+let confLaad;
+const laadConf=()=>confLaad||=script('online-config.js').catch(e=>{confLaad=null;throw e});
+// het echte aantal gespeelde online partijen, iedereen mag die teller lezen
+async function toonTeller(){
+  if(!window.ZETJE_APP)return;
+  const vak=$('m5s');
+  vak.hidden=!navigator.onLine;
+  vak.textContent='Always someone to play';
+  try{
+    await laadConf();
+    const a=await fetch(window.ZETJE_ONLINE.databaseURL.split('?')[0]+'/teller.json',{cache:'no-store'}),n=a.ok&&await a.json();
+    if(n>=20)vak.textContent='Always someone to play. '+Number(n).toLocaleString('en-US')+' games played.';
+  }catch{}
+}
+addEventListener('online',toonTeller);addEventListener('offline',toonTeller);
+toonTeller();
+const laadNet=()=>netLaad||=laadConf().then(()=>{if(!window.ZETJE_ONLINE)throw new Error('leeg');return script('net.js')}).catch(e=>{netLaad=null;throw e});
 $('m5').onclick=async()=>{
   if(!window.ZETJE_APP){const a=document.createElement('a');a.href='https://zetjechesstrainer.github.io/zetje/';a.target='_blank';a.rel='noopener';a.click();return}
   try{await laadNet();window.ZNET.lobby()}catch(e){$('m5t').textContent=e&&e.message==='leeg'?'Online play is almost ready. Check back soon.':'Online play did not load. Check your connection and try again.'}
