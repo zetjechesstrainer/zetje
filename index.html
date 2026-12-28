@@ -104,6 +104,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 01:46</p>
 </nav>
 <section id="lessen"></section>
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
@@ -1589,7 +1590,17 @@ addEventListener('beforeinstallprompt',e=>{
 })();
 reset();
 setInterval(klok,200);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// nieuwe versie: meteen laden in het menu, maar nooit midden in een partij
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;
+  let nieuw=false;
+  const bezig=()=>hist.length&&!over||Object.values(bewaard).some(b=>b.hist.length&&!b.over);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{nieuw=had});
+  setInterval(()=>{if(nieuw&&menu&&!bezig()){nieuw=false;location.reload()}},1000);
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})});
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>
