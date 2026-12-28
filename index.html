@@ -104,7 +104,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 01:49</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 02:01</p>
 </nav>
 <section id="lessen"></section>
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
@@ -271,6 +271,7 @@ function san(s,m){
 const $=id=>document.getElementById(id);
 let kijk=null,menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
 const O={
+'Stamford Bridge Gambit':[['d2d4','Start with the queen pawn.'],['d7d5','Black mirrors it.'],['c1f4','The bishop comes out early, before the pawns close it in.'],['b8c6','Black develops.'],['g1f3','A knight toward the center.'],['g8f6','Black does the same.'],['e2e3','Support d4 and open the way for the other bishop.'],['c8f5','Black wants an active bishop too.'],['f1d3','Offer a trade and look at h7.'],['e7e6','Black protects f5.'],['c2c3','A solid pawn wall.'],['f8d6','Black offers to trade the other bishops.'],['f4g3','Step back, and invite Black to take.'],['d6g3','Black takes.'],['h2g3','Take back with the h-pawn. Now your rook on h1 looks down the open h-file.'],['f5d3','Black trades again.'],['d1d3','The queen lands on the diagonal toward h7.'],['f6e4','The knight jumps in and blocks your queen.'],['f3e5','Your knight takes a strong square.'],['c6e5','Black trades it.'],['d4e5','Take back.'],['e8g8','Black castles, right into the open h-file.'],['f2f3','The bait: attack the knight and leave the pawn on g3 for free.'],['e4g3','Black takes the pawn. But that knight was blocking your queen.'],['d3h7','Checkmate! The queen strikes on h7, and the rook on h1 protects her.']],
 'Alien Gambit':[['e2e4','White takes the centre.'],['c7c6','The Caro-Kann.'],['d2d4','Two pawns in the middle.'],['d7d5','Black hits back.'],['b1c3','Defend e4.'],['d5e4','Black takes.'],['c3e4','Take back with the knight.'],['g8f6','Black challenges it.'],['e4g5','The knight jumps forward instead of trading.'],['h7h6','Natural, and this is the trap.'],['g5f7','The Alien Gambit: give a knight to drag the king out.'],['e8f7','Black takes. With good defence Black is better, so attack fast.']],
 'Italian Game':[['e2e4','Take the centre.'],['e7e5','Black does the same.'],['g1f3','Develop and attack e5.'],['b8c6','Defend e5.'],['f1c4','The bishop eyes f7.'],['f8c5','Black eyes f2. Next, castle.']],
 'Ruy Lopez':[['e2e4','Centre.'],['e7e5','Black holds it.'],['g1f3','Attack e5.'],['b8c6','Defend it.'],['f1b5','Pressure on the defender.'],['a7a6','Black asks the bishop. Ba4 keeps the pressure.']],
@@ -430,7 +431,7 @@ async function analyseer(){
     $('coach').textContent='Analyzing your game, move '+(i+1)+' of '+h.length+'…';
     const s=h[i].s,m=i+1<h.length?h[i+1].last:slot,n=i+1<h.length?h[i+1].s:eind,na=await diep(n);
     codes+=sq(m.f)+sq(m.t)+' ';
-    const o=oordeel(s,m,BOEK.some(([,z])=>(z+' ').startsWith(codes)),isAlien(s,m),voor,na);
+    const o=oordeel(s,m,inTheorie(codes),isAlien(s,m),voor,na);
     const top=voor?zoekZet(s,voor[0].u):best(s,3,0)[0];
     const erna=na?na.length?-na[0].cp:check(n)?10000:0:-neg(n,2,-1e9,1e9,1);
     const ervoor=Math.max(erna,voor?voor[0].cp:-neg(make(s,top),2,-1e9,1e9,1));
@@ -700,9 +701,12 @@ const BOEK=[
   ['Catalan','d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7'],
   ['English Opening','c2c4 e7e5 b1c3 g8f6 g1f3 b8c6'],
   ['Réti Opening','g1f3 d7d5 c2c4 e7e6 g2g3 g8f6'],
+  // valstrik: het derde deel is hoeveel zetten als gewone theorie gelden
+  ['Stamford Bridge Gambit','d2d4 d7d5 c1f4 b8c6 g1f3 g8f6 e2e3 c8f5 f1d3 e7e6 c2c3 f8d6 f4g3 d6g3 h2g3 f5d3 d1d3 f6e4 f3e5 c6e5 d4e5 e8g8 f2f3 e4g3 d3h7',21],
   ['Alien Gambit','e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 g8f6 e4g5 h7h6 g5f7 e8f7 g1f3']
 ];
 // bij Any opening kiest de computer per stelling de zet die hij het minst vaak speelde
+const inTheorie=code=>BOEK.some(([,z,n])=>(z.split(' ').slice(0,n||99).join(' ')+' ').startsWith(code.trim()+' '));
 let plan=null,boekTel={};
 try{boekTel=JSON.parse(localStorage.getItem('openingen'))||{}}catch{}
 function kiesPlan(past,zet){
@@ -719,7 +723,10 @@ function boek(k,zelf){
   // eerst de eigen keuze, daarna meewerken aan die van de ander
   const keuzes=[$('mij').value,$('opn').value];
   if(zelf)keuzes.reverse();
-  const past=BOEK.filter(([n,z])=>{if(n==='Alien Gambit'&&!keuzes.includes(n)&&!(me&&k==='w'))return false;if(zelf&&isTop()&&RISKANT.test(n)&&!keuzes.includes(n))return false;if(n==='Alien Gambit'&&!me&&S.w===me&&zet.length>8)return false;const a=z.split(' ');return a.length>zet.length&&zet.every((x,i)=>x===a[i])});
+  const past=BOEK.filter(([n,z])=>{
+    // de valstrik alleen als je hem kiest, en de coach laat jou er met zwart niet intrappen
+    if(n==='Stamford Bridge Gambit'&&(!keuzes.includes(n)||!zelf&&!me&&zet.length>20))return false;
+    if(n==='Alien Gambit'&&!keuzes.includes(n)&&!(me&&k==='w'))return false;if(zelf&&isTop()&&RISKANT.test(n)&&!keuzes.includes(n))return false;if(n==='Alien Gambit'&&!me&&S.w===me&&zet.length>8)return false;const a=z.split(' ');return a.length>zet.length&&zet.every((x,i)=>x===a[i])});
   if(!past.length)return;
   const voorkeur=past.find(p=>p[0]===keuzes[0])||past.find(p=>p[0]===keuzes[1])||k&&(!zelf||zet.length>1)&&[].concat(PERSOON[k].open).sort((x,y)=>me?0:voorZwart(y)-voorZwart(x)).map(o=>past.find(p=>p[0]===o)).find(Boolean);
   const [naam,z]=voorkeur||(zelf?kiesPlan(past,zet):past[0]);
@@ -1123,7 +1130,7 @@ function oordeel(s,m,theorie,isAlien,voor,na){
 }
 function beoordeel(h,m,isAlien){
   const code=[...hist.slice(1).map(x=>x.last),m].map(x=>sq(x.f)+sq(x.t)).join(' ');
-  const theorie=BOEK.some(([,z])=>(z+' ').startsWith(code+' '));
+  const theorie=inTheorie(code);
   setTimeout(async()=>{
     if(!hist.includes(h))return;
     const [voor,na]=isAlien?[]:await Promise.all([analyse(h.s),analyse(make(h.s,m))]);
