@@ -104,7 +104,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 02:01</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 02:05</p>
 </nav>
 <section id="lessen"></section>
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
@@ -647,7 +647,7 @@ const kies=a=>a[Math.random()*a.length|0];
 // naam, denkdiepte, slordigheid, geschatte Elo
 // gemeten met 40 onderlinge partijen per paar en 60 partijen van Inkwell tegen Stockfish op vaste Elo
 const TEGEN=[
-  ['🥚 Wobble the Egg',1,1330,1],
+  ['🥚 Keano',1,1330,1],
   ['🐛 Noodle the Worm',1,950,100],
   ['🐟 Blub the Fish',1,760,200],
   ['🐑 Woolly Wanda',1,550,300],
@@ -667,7 +667,7 @@ const TEGEN=[
   ['🧊 Professor Frost',0,0,2600],
   ['🦂 Vesper',0,0,2800],
   ['🦁 Queen Zora',0,0,3000],
-  ['🌌 Midnight',0,0,'full strength']
+  ['🌌 pessimistichess69',0,0,'full strength']
 ];
 TEGEN.forEach((t,i)=>$('lv').add(new Option(t[0]+' ('+t[3]+(t[3]>0?' Elo)':')'),i)));
 $('lv').value=9;
@@ -1370,7 +1370,7 @@ const TUT=[
     {t:'Do not fall for this',x:[
       {f:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',z:'b',c:'KQkq',pad:[['g7g6','d8e7','d8f6']],pijl:['h5f7','c4f7'],s:'You are Black now. White wants to give checkmate on f7. Stop it. Before every move, ask yourself: what does my opponent want?',fout:'White would still play queen takes f7, checkmate. Guard f7 or block the queen.',goed:'Threat stopped. Many beginners lose to this, but not you.'}]},
     {t:'Ready to play',x:[
-      {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Start in Training against Wobble the Egg. The coach helps you.',eind:true}]}
+      {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Start in Training against Keano. The coach helps you.',eind:true}]}
   ]}
 ];
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
