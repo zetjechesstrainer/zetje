@@ -100,6 +100,9 @@ main:not(.lobby)>#online{display:none}
 #online label{display:grid;gap:4px}
 #online input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--d);border-radius:8px;padding:11px 12px;width:100%}
 #online input:focus-visible{outline:3px solid var(--hint)}
+#online .wwvak{position:relative;display:block}
+#online .wwvak input{padding-right:52px}
+#online .wwvak button{position:absolute;right:2px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none}
 #online .door{padding:14px;background:var(--hint);border-color:var(--hint);color:#172330;font-weight:700}
 #online .geel{background:var(--hint);border-color:var(--hint);color:#172330}
 #online details>*{margin-top:10px}
@@ -138,7 +141,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 03:03</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 28-12-2026 03:06</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>

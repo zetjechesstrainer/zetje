@@ -387,7 +387,20 @@ function rij(tekst,knoppen,stip){
 }
 function veld(label,type,extra){
   const l=el('label',label),i=el('input');
-  i.type=type;Object.assign(i,extra);l.append(i);
+  i.type=type;Object.assign(i,extra);
+  if(type!=='password'){l.append(i);return [l,i]}
+  // oogje om het wachtwoord te laten zien
+  const vak=el('span','','wwvak'),oog=el('button');
+  oog.type='button';
+  const zet=aan=>{
+    i.type=aan?'text':'password';
+    oog.setAttribute('aria-label',aan?'Hide password':'Show password');oog.title=aan?'Hide password':'Show password';
+    oog.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12q10-15 20 0q-10 15-20 0z"/><circle cx="12" cy="12" r="3"/>'+(aan?'<path d="M4 20L20 4"/>':'')+'</svg>';
+  };
+  zet(false);
+  i.autocapitalize='none';i.spellcheck=false;
+  oog.onclick=e=>{e.preventDefault();zet(i.type==='password');i.focus()};
+  vak.append(i,oog);l.append(vak);
   return [l,i];
 }
 function teken(){
