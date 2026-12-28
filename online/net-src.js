@@ -13,7 +13,7 @@ const r=p=>ref(db,p),lees=async p=>(await get(r(p))).val(),hoofd=document.queryS
 const el=(soort,tekst,klas)=>{const e=document.createElement(soort);if(tekst)e.textContent=tekst;if(klas)e.className=klas;return e};
 const knop=(tekst,doe,klas)=>{const b=el('button',tekst,klas);b.onclick=async()=>{b.disabled=true;try{await doe()}catch(e){melding(fout(e))}b.disabled=false};return b};
 const TEMPO=Object.fromEntries([...$('tempo').options].map(o=>[o.value,o.text]));
-let botKeuze=null,ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false,bekend=false;
+let botTimer=0,ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false,bekend=false;
 onValue(r('.info/serverTimeOffset'),s=>{offset=s.val()||0});
 const nu=()=>Date.now()+offset;
 function fout(e){
@@ -195,6 +195,7 @@ async function zoek(){
       if(q&&q.uid!==ik&&nu()-q.at<6e5){await maakSpel(q.uid,t,{['queue/'+t]:null});return}
       await set(r('queue/'+t),{uid:ik,at:serverTimestamp()});
       zoekt=t;bericht='';teken();
+      clearTimeout(botTimer);botTimer=setTimeout(()=>toevalsBot(t),(window.ZETJE_ONLINE.botNa||12000)+Math.random()*8000*(window.ZETJE_ONLINE.botNa?0:1));
       // pas opruimen instellen als je in de rij staat; is er al een tegenstander, dan hoeft het niet meer
       await onDisconnect(r('queue/'+t)).remove().catch(()=>{});
       return;
@@ -207,7 +208,7 @@ async function zoek(){
   }
 }
 async function stopZoeken(al){
-  const t=zoekt;zoekt=null;
+  const t=zoekt;zoekt=null;clearTimeout(botTimer);
   if(!t)return;
   await onDisconnect(r('queue/'+t)).cancel().catch(()=>{});
   if(!al)await remove(r('queue/'+t)).catch(()=>{});
@@ -272,6 +273,16 @@ function botReageert(vanBot){
   else if(vanBot&&check(S))botZegt(SCHAAK[Math.random()*SCHAAK.length|0]);
 }
 const uitBot=(how,by,win)=>{spel.end={how,by,win};bijwerken()};
+// niemand gevonden: een willekeurige bot die een beetje bij je online Elo past
+async function toevalsBot(t){
+  if(zoekt!==t||net&&!over)return;
+  await stopZoeken();
+  // net toch een echte speler gevonden, of alweer weg uit het scherm
+  if(net||zoekt||!ik||!hoofd.classList.contains('lobby'))return;
+  const e=elo(scores[soortVan(t)]),k=TEGEN.map((b,i)=>[i,Math.abs((b[3]>0?b[3]:3200)-e)]).sort((a,b)=>a[1]-b[1]);
+  const dicht=k.filter(x=>x[1]<=450),uit=dicht.length>3?dicht:k.slice(0,4);
+  speelBot(uit[Math.random()*uit.length|0][0],t);
+}
 function speelBot(i,t){
   const wit=Math.random()<.5,id='bot',b=TEGEN[i];
   begin({w:wit?ik:id,b:wit?id:ik,t,at:nu(),m:{}},{id:null,bot:i+1,laatst:-9,naam:b[0],ander:id,elo:[elo(scores[soortVan(t)])],mijn:()=>'',denk:()=>{
@@ -285,7 +296,7 @@ function speelBot(i,t){
       bijwerken();
       if(net===n&&!over)botReageert(true);
     },denkTijd());
-  },knoppen:()=>[['Play again',()=>speelBot(i,t)],['Back to online',()=>sluit()]]},b[0]+' ('+b[3]+(b[3]>0?' Elo':'')+', bot)',i);
+  },knoppen:()=>[['Play again',()=>speelBot(i,t)],['Back to online',()=>sluit()]]},b[0]+(b[3]>0?' ('+b[3]+')':''),i);
   botZegt(groet(i),true);
 }
 function chatFout(t){const m=$('chat').querySelector('.netmeld');if(m)m.textContent=t}
@@ -493,12 +504,7 @@ function teken(){
   t.value=netTempo;t.disabled=!!zoekt;t.onchange=()=>{netTempo=t.value};
   lt.append(t);
   deel.push(el('h2','Play'),lt,zoekt?rij('Looking for an opponent…',[knop('Stop',()=>stopZoeken())]):knop('Find an opponent',zoek,'door'));
-  const lb=el('label',zoekt?'Play a bot while you wait':'Or play a bot'),bs=el('select');
-  for(const o of $('lv').options){const k=new Option(o.text,o.value);k.disabled=o.disabled;bs.add(k)}
-  if(botKeuze===null)botKeuze=$('lv').value;
-  bs.value=botKeuze;bs.onchange=()=>{botKeuze=bs.value};
-  lb.append(bs);
-  deel.push(lb,knop('Play this bot',async()=>speelBot(+botKeuze,netTempo)),el('p',zoekt?'We switch you to a real player as soon as we find one.':'Bots chat back with ready-made lines. Bot games do not change your online Elo.'));
+  deel.push(el('p','If nobody is free, you play one of our computer characters. They have a picture in front of their name, and those games do not change your online Elo.'));
   deel.push(el('h2','Friends'));
   for(const u of Object.keys(aanvragen))deel.push(rij(namen[u]+' wants to be friends',[knop('Accept',()=>neemAan(u),'geel'),knop('Decline',()=>wijsAf(u))]));
   const lijst=Object.keys(vrienden).filter(u=>namen[u]).sort((x,y)=>!!online[y]-!!online[x]||namen[x].localeCompare(namen[y]));
