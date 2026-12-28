@@ -100,6 +100,15 @@ main:not(.lobby)>#online{display:none}
 #online .geel{background:var(--hint);border-color:var(--hint);color:#172330}
 #online details>*{margin-top:10px}
 #online .netvoeg{grid-template-columns:1fr auto;align-items:end}
+main:not(.online)>#chat{display:none}
+#chat{display:grid;gap:8px;margin-bottom:14px}
+#chat .kopje{display:flex;justify-content:space-between;align-items:center}
+#chat .log{background:var(--panel);border-radius:8px;padding:10px 12px;height:130px;overflow-y:auto;overflow-wrap:anywhere}
+#chat .log p{margin:0 0 4px}
+#chat .snel{display:flex;flex-wrap:wrap;gap:6px}
+#chat .snel button{padding:6px 10px}
+#chat form{display:grid;grid-template-columns:1fr auto;gap:8px}
+#chat input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--d);border-radius:8px;padding:9px 12px;width:100%;min-width:0}
 .netmeld:empty{display:none}
 .netmeld{border-left:5px solid var(--hint);background:var(--panel);padding:10px 14px}
 .netrij{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -135,6 +144,7 @@ a{color:inherit}
 <div id="nav" role="group" aria-label="Look back at the moves" hidden><button id="n0" aria-label="First position">«</button><button id="n1" aria-label="One move back">‹</button><span id="navt"></span><button id="n2" aria-label="One move forward">›</button><button id="n3" aria-label="Latest position">»</button></div>
 <button id="an" hidden>Analyze game</button>
 <div id="coach" aria-live="polite"></div>
+<section id="chat" aria-label="Chat"></section>
 <div class="row">
 <button id="hb">Hint</button><span class="spel"><button id="ub">Undo</button><button id="nb" class="geen-net">New game</button><button id="op" hidden>Resign</button><button id="dr" hidden>Offer draw</button><button id="cb" class="train">Switch sides</button><button id="pz" class="train">Puzzles</button>
 <label class="geen-net">Time <select id="tempo"><optgroup label="Rapid"><option value="600,0" selected>Rapid 10 min</option><option value="900,10">Rapid 15 min + 10 sec</option><option value="1800,0">Rapid 30 min</option></optgroup><optgroup label="Blitz"><option value="180,2">Blitz 3 min + 2 sec</option><option value="300,0">Blitz 5 min</option></optgroup><optgroup label="Bullet"><option value="60,0">Bullet 1 min</option><option value="120,1">Bullet 2 min + 1 sec</option></optgroup></select></label>
@@ -11224,7 +11234,7 @@ function eloUit(score){
 }
 function toonElo(){
   const vast=loopt();
-  $('mijnElo').textContent=$('zelf').checked&&!net?' ('+mijnElo+')':'';
+  $('mijnElo').textContent=net?net.mijn():$('zelf').checked?' ('+mijnElo+')':'';
   // tijdens een partij die telt, liggen de instellingen vast
   for(const id of ['lv','tempo','mij','opn','cb','ex','pz'])$(id).disabled=vast;
   $('titel').textContent=net||document.querySelector('main').classList.contains('lobby')?'Online':menu?'Zetje':puz?'Puzzles':tut?'Tutorial':$('zelf').checked?'Ranked':'Training';
@@ -11306,7 +11316,10 @@ function buit(hist){
 function turn(){
   if(menu)return draw();
   over=result();
-  if(over&&net)over=over.replace('the computer',net.naam).replace(' Press Undo to try again.','');
+  if(over&&net){
+    over=over.replace('the computer',net.naam).replace(' Press Undo to try again.','');
+    net.klaar(!legal(S).length&&check(S));
+  }
   if(over)over+=eloUit(legal(S).length||!check(S)?.5:S.w===me?0:1);
   const vooraf=!over&&S.w===me&&pre&&legal(S).find(m=>m.f===pre.f&&m.t===pre.t);
   if(over||S.w===me){
