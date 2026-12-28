@@ -1,16 +1,18 @@
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,connectAuthEmulator,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,EmailAuthProvider,reauthenticateWithCredential,deleteUser} from 'firebase/auth';
-import {getDatabase,connectDatabaseEmulator,ref,get,set,update,remove,onValue,onDisconnect,serverTimestamp,push} from 'firebase/database';
+import {getDatabase,connectDatabaseEmulator,ref,get,set,update,remove,onValue,onDisconnect,serverTimestamp,push,forceWebSockets} from 'firebase/database';
 
 // Online spelen: inloggen met een bijnaam, vrienden, uitnodigingen en partijen.
 // De zetten en tijden staan in de database; beide spelers rekenen de stand zelf uit.
+// de andere verbindingsmethode laadt losse scripts en die houdt de app tegen
+forceWebSockets();
 const conf=window.ZETJE_ONLINE,app=initializeApp(conf),auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]}),db=getDatabase(app);
 if(conf.test){connectAuthEmulator(auth,'http://127.0.0.1:'+conf.test[0],{disableWarnings:true});connectDatabaseEmulator(db,'127.0.0.1',conf.test[1])}
 const r=p=>ref(db,p),lees=async p=>(await get(r(p))).val(),hoofd=document.querySelector('main');
 const el=(soort,tekst,klas)=>{const e=document.createElement(soort);if(tekst)e.textContent=tekst;if(klas)e.className=klas;return e};
 const knop=(tekst,doe,klas)=>{const b=el('button',tekst,klas);b.onclick=async()=>{b.disabled=true;try{await doe()}catch(e){melding(fout(e))}b.disabled=false};return b};
 const TEMPO=Object.fromEntries([...$('tempo').options].map(o=>[o.value,o.text]));
-let ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false;
+let ik=null,naam='',offset=0,uit=[],vrienden={},aanvragen={},uitnodigingen={},namen={},online={},gevraagd={},zoekt=null,bericht='',netTempo='600,0',maak=false,bezigAccount=false,bekend=false;
 onValue(r('.info/serverTimeOffset'),s=>{offset=s.val()||0});
 const nu=()=>Date.now()+offset;
 function fout(e){
@@ -87,7 +89,7 @@ async function binnen(user){
 }
 let hervat=null;
 const vergeet=()=>{hervat=null;try{localStorage.removeItem('netSpel')}catch{}};
-onAuthStateChanged(auth,u=>{if(!bezigAccount)binnen(u).catch(()=>{})});
+onAuthStateChanged(auth,u=>{bekend=true;if(!bezigAccount)binnen(u).catch(()=>{})});
 async function uitloggen(){
   await stopZoeken();
   if(ik)await remove(r('status/'+ik)).catch(()=>{});
@@ -283,9 +285,14 @@ function teken(){
   const vak=$('online'),houd=document.activeElement&&vak.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'?document.activeElement:null;
   // niet opnieuw opbouwen terwijl iemand typt; de melding wel bijwerken
   if(houd&&houd.value&&!teken.dwing){const m=vak.querySelector('.netmeld');if(m)m.textContent=bericht;return}
+  // pas een formulier tonen als bekend is of je al ingelogd bent, en het daarna laten staan
+  if(!bekend)return vak.replaceChildren(el('p','Connecting…'));
+  const vorm=vak.querySelector('form.account');
+  if(!ik&&vorm&&vorm.dataset.maak===String(maak)){vorm.querySelector('.netmeld').textContent=bericht;return}
   const m=el('p',bericht,'netmeld');m.setAttribute('role','status');
   if(!ik){
-    const f=el('form'),[l1,naamVeld]=veld('Name','text',{autocomplete:'username',maxLength:16,required:true,autocapitalize:'none',spellcheck:false}),[l2,ww]=veld('Password','password',{autocomplete:maak?'new-password':'current-password',minLength:6,required:true}),b=el('button',maak?'Create account':'Sign in','door');
+    const f=el('form','','account'),[l1,naamVeld]=veld('Name','text',{autocomplete:'username',maxLength:16,required:true,autocapitalize:'none',spellcheck:false}),[l2,ww]=veld('Password','password',{autocomplete:maak?'new-password':'current-password',minLength:6,required:true}),b=el('button',maak?'Create account':'Sign in','door');
+    f.dataset.maak=maak;
     f.append(el('h2',maak?'Create your account':'Sign in to play online'),l1,l2);
     if(maak)f.append(el('p','Pick a nickname, not your real name. Other players can see it. Write your password down: it cannot be recovered. We do not ask for an email address.'));
     f.append(b,m);
