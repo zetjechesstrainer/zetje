@@ -70,7 +70,7 @@
     },
     "games": {
       "$g": {
-        ".read": "auth !== null && (data.child('w').val() === auth.uid || data.child('b').val() === auth.uid)",
+        ".read": "auth !== null && data.exists() && (data.child('w').val() === auth.uid || data.child('b').val() === auth.uid || root.child('friends').child(data.child('w').val()).child(auth.uid).exists() || root.child('friends').child(data.child('b').val()).child(auth.uid).exists())",
         ".write": "auth !== null && !data.exists() && newData.hasChildren(['w', 'b', 't', 'at']) && !newData.child('m').exists() && !newData.child('end').exists() && newData.child('w').val() !== newData.child('b').val() && ((newData.child('w').val() === auth.uid && newData.parent().parent().child('match').child(newData.child('b').val()).val() === $g) || (newData.child('b').val() === auth.uid && newData.parent().parent().child('match').child(newData.child('w').val()).val() === $g))",
         "w": {
           ".validate": "newData.isString()"
@@ -102,13 +102,6 @@
           ".write": "auth !== null && !data.exists() && data.parent().child('end').exists() && data.parent().child('m').child('m001').exists() && (data.parent().child('w').val() === auth.uid || data.parent().child('b').val() === auth.uid)",
           ".validate": "newData.val() === true"
         },
-        "c": {
-          ".write": "auth !== null && !newData.exists() && data.parent().child('end').exists() && (data.parent().child('w').val() === auth.uid || data.parent().child('b').val() === auth.uid)",
-          "$k": {
-            ".write": "auth !== null && !data.exists() && newData.exists() && (data.parent().parent().child('w').val() === auth.uid || data.parent().parent().child('b').val() === auth.uid)",
-            ".validate": "newData.child('p').val() === auth.uid && newData.child('at').val() === now && ((newData.child('q').isNumber() && newData.child('q').val() >= 0 && newData.child('q').val() < 8 && !newData.child('x').exists()) || (newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 120 && !newData.child('q').exists() && root.child('friends').child(data.parent().parent().child('w').val()).child(data.parent().parent().child('b').val()).exists() && root.child('friends').child(data.parent().parent().child('b').val()).child(data.parent().parent().child('w').val()).exists()))"
-          }
-        },
         "$other": {
           ".validate": false
         }
@@ -118,8 +111,79 @@
       "$u": {
         ".read": "auth !== null",
         "$s": {
-          ".write": "auth !== null && ((auth.uid === $u && !newData.exists()) || (newData.child('g').isString() && !root.child('games').child(newData.child('g').val()).child('r').exists() && newData.parent().parent().parent().child('games').child(newData.child('g').val()).child('r').val() === true && (root.child('games').child(newData.child('g').val()).child('w').val() === auth.uid || root.child('games').child(newData.child('g').val()).child('b').val() === auth.uid) && (root.child('games').child(newData.child('g').val()).child('w').val() === $u || root.child('games').child(newData.child('g').val()).child('b').val() === $u)))",
-          ".validate": "newData.hasChildren(['e', 'n', 'g']) && ($s === 'rapid' || $s === 'blitz' || $s === 'bullet') && newData.child('e').isNumber() && newData.child('e').val() >= 100 && newData.child('e').val() <= 4000 && newData.child('n').val() === (data.child('n').exists() ? data.child('n').val() : 0) + 1 && newData.child('e').val() - (data.child('e').exists() ? data.child('e').val() : 300) <= 64 && newData.child('e').val() - (data.child('e').exists() ? data.child('e').val() : 300) >= -64 && (root.child('games').child(newData.child('g').val()).child('end').child('win').val() === 'd' || ((root.child('games').child(newData.child('g').val()).child('end').child('win').val() === 'w') === (root.child('games').child(newData.child('g').val()).child('w').val() === $u) ? newData.child('e').val() >= (data.child('e').exists() ? data.child('e').val() : 300) : newData.child('e').val() <= (data.child('e').exists() ? data.child('e').val() : 300)))"
+          ".write": "auth !== null && ((auth.uid === $u && newData.child('g').val() === 'bot' && root.child('botspel').child($u).child('end').exists() && !root.child('botspel').child($u).child('r').exists() && root.child('botspel').child($u).child('s').val() === $s && root.child('botspel').child($u).child('m').child('m001').exists() && root.child('botspel').child($u).child('at').val() < now - 10000 && newData.parent().parent().parent().child('botspel').child($u).child('r').val() === true) || (auth.uid === $u && !newData.exists()) || (newData.child('g').isString() && !root.child('games').child(newData.child('g').val()).child('r').exists() && newData.parent().parent().parent().child('games').child(newData.child('g').val()).child('r').val() === true && (root.child('games').child(newData.child('g').val()).child('w').val() === auth.uid || root.child('games').child(newData.child('g').val()).child('b').val() === auth.uid) && (root.child('games').child(newData.child('g').val()).child('w').val() === $u || root.child('games').child(newData.child('g').val()).child('b').val() === $u)))",
+          ".validate": "newData.hasChildren(['e', 'n', 'g']) && ($s === 'rapid' || $s === 'blitz' || $s === 'bullet') && newData.child('e').isNumber() && newData.child('e').val() >= 100 && newData.child('e').val() <= 4000 && newData.child('n').val() === (data.child('n').exists() ? data.child('n').val() : 0) + 1 && newData.child('e').val() - (data.child('e').exists() ? data.child('e').val() : 300) <= 64 && newData.child('e').val() - (data.child('e').exists() ? data.child('e').val() : 300) >= -64 && (newData.child('g').val() === 'bot' ? (root.child('botspel').child($u).child('end').child('win').val() === 'd' || (root.child('botspel').child($u).child('end').child('win').val() === root.child('botspel').child($u).child('k').val() && newData.child('e').val() >= (data.child('e').exists() ? data.child('e').val() : 300)) || (root.child('botspel').child($u).child('end').child('win').val() !== root.child('botspel').child($u).child('k').val() && root.child('botspel').child($u).child('end').child('win').val() !== 'n' && newData.child('e').val() <= (data.child('e').exists() ? data.child('e').val() : 300))) : (root.child('games').child(newData.child('g').val()).child('end').child('win').val() === 'd' || ((root.child('games').child(newData.child('g').val()).child('end').child('win').val() === 'w') === (root.child('games').child(newData.child('g').val()).child('w').val() === $u) ? newData.child('e').val() >= (data.child('e').exists() ? data.child('e').val() : 300) : newData.child('e').val() <= (data.child('e').exists() ? data.child('e').val() : 300))))"
+        }
+      }
+    },
+    "chats": {
+      "$g": {
+        ".read": "auth !== null && (root.child('games').child($g).child('w').val() === auth.uid || root.child('games').child($g).child('b').val() === auth.uid)",
+        ".write": "auth !== null && !newData.exists() && root.child('games').child($g).child('end').exists() && (root.child('games').child($g).child('w').val() === auth.uid || root.child('games').child($g).child('b').val() === auth.uid)",
+        "$k": {
+          ".write": "auth !== null && !data.exists() && newData.exists() && (root.child('games').child($g).child('w').val() === auth.uid || root.child('games').child($g).child('b').val() === auth.uid)",
+          ".validate": "newData.child('p').val() === auth.uid && newData.child('at').val() === now && ((newData.child('q').isNumber() && newData.child('q').val() >= 0 && newData.child('q').val() < 8 && !newData.child('x').exists()) || (newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 120 && !newData.child('q').exists() && root.child('friends').child(root.child('games').child($g).child('w').val()).child(root.child('games').child($g).child('b').val()).exists() && root.child('friends').child(root.child('games').child($g).child('b').val()).child(root.child('games').child($g).child('w').val()).exists()))"
+        }
+      }
+    },
+    "playing": {
+      "$u": {
+        ".read": "auth !== null && (auth.uid === $u || root.child('friends').child($u).child(auth.uid).exists())",
+        ".write": "auth !== null && auth.uid === $u",
+        ".validate": "newData.val() === 'bot' || (newData.isString() && (root.child('games').child(newData.val()).child('w').val() === $u || root.child('games').child(newData.val()).child('b').val() === $u))"
+      }
+    },
+    "botspel": {
+      "$u": {
+        ".read": "auth !== null && (auth.uid === $u || root.child('friends').child($u).child(auth.uid).exists())",
+        ".write": "auth !== null && auth.uid === $u",
+        "i": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 20"
+        },
+        "k": {
+          ".validate": "newData.val() === 'w' || newData.val() === 'b'"
+        },
+        "s": {
+          ".validate": "newData.val() === 'rapid' || newData.val() === 'blitz' || newData.val() === 'bullet'"
+        },
+        "t": {
+          ".validate": "newData.isString() && newData.val().length < 12"
+        },
+        "e": {
+          ".validate": "newData.isNumber()"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "m": {
+          "$i": {
+            ".validate": "$i.length === 4 && newData.child('u').isString() && newData.child('u').val().length <= 5 && (newData.child('p').val() === $u || newData.child('p').val() === 'bot') && newData.child('at').isNumber()"
+          }
+        },
+        "end": {
+          ".validate": "newData.child('how').isString() && newData.child('how').val().length < 8 && (newData.child('win').val() === 'w' || newData.child('win').val() === 'b' || newData.child('win').val() === 'd' || newData.child('win').val() === 'n') && (newData.child('by').val() === $u || newData.child('by').val() === 'bot')"
+        },
+        "r": {
+          ".validate": "newData.val() === true && root.child('botspel').child($u).child('end').exists()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "bots": {
+      ".read": "auth !== null",
+      "$i": {
+        ".write": "auth !== null && newData.exists() && (!data.exists() || data.child('at').val() < now - 3000)",
+        ".validate": "$i.matches(/^(1?[0-9])$/) && newData.hasChildren(['e', 'n', 'at']) && newData.child('at').val() === now && newData.child('e').isNumber() && newData.child('e').val() >= 1 && newData.child('e').val() <= 4000 && newData.child('n').val() === (data.exists() ? data.child('n').val() : 0) + 1 && (!data.exists() || (newData.child('e').val() - data.child('e').val() <= 32 && newData.child('e').val() - data.child('e').val() >= -32))"
+      }
+    },
+    "leer": {
+      ".read": "auth !== null",
+      "$c": {
+        "$o": {
+          ".write": "auth !== null && newData.exists() && (!data.exists() || data.child('at').val() < now - 1000)",
+          ".validate": "($c === 'w' || $c === 'b') && $o.length < 40 && newData.hasChildren(['n', 'p', 'at']) && newData.child('at').val() === now && newData.child('n').val() === (data.exists() ? data.child('n').val() : 0) + 1 && newData.child('p').isNumber() && newData.child('p').val() - (data.exists() ? data.child('p').val() : 0) >= 0 && newData.child('p').val() - (data.exists() ? data.child('p').val() : 0) <= 1.001"
         }
       }
     }

@@ -1,0 +1,197 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Zetje regels</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;background:#131b24;color:#eef3f7;margin:0 auto;padding:24px 16px;max-width:720px}a{color:#8fc3e6}button{font:600 18px system-ui;padding:14px 20px;border:0;border-radius:10px;background:#f4b133;color:#131b24;width:100%;cursor:pointer}textarea{width:100%;height:240px;box-sizing:border-box;margin-top:16px;background:#1f2a35;color:#eef3f7;border:1px solid #4f7f9f;border-radius:10px;padding:12px;font:13px/1.4 monospace}</style></head><body>
+<h1>Regels voor Firebase</h1>
+<ol><li>Klik op <b>Kopieer de regels</b>.</li><li>Open <a href="https://console.firebase.google.com/project/zetje-50cf4/database/zetje-50cf4-default-rtdb/rules" target="_blank" rel="noopener">het tabblad Rules in Firebase</a>.</li><li>Klik in het tekstvak, selecteer alles en verwijder het.</li><li>Plak de regels en klik op <b>Publish</b>.</li></ol>
+<button id="k">Kopieer de regels</button><textarea id="t" readonly aria-label="De regels">{
+  &quot;rules&quot;: {
+    &quot;.read&quot;: false,
+    &quot;.write&quot;: false,
+    &quot;names&quot;: {
+      &quot;$n&quot;: {
+        &quot;.read&quot;: &quot;auth !== null&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((!data.exists() &amp;&amp; newData.val() === auth.uid &amp;&amp; auth.token.email === $n + &#x27;@zetje.example&#x27;) || (data.val() === auth.uid &amp;&amp; !newData.exists()))&quot;
+      }
+    },
+    &quot;users&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;name&quot;: {
+          &quot;.validate&quot;: &quot;newData.isString() &amp;&amp; newData.val().length &lt;= 16 &amp;&amp; newData.parent().parent().parent().child(&#x27;names&#x27;).child(newData.val().toLowerCase()).val() === $u&quot;
+        },
+        &quot;$other&quot;: {
+          &quot;.validate&quot;: false
+        }
+      }
+    },
+    &quot;status&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; (auth.uid === $u || root.child(&#x27;friends&#x27;).child($u).child(auth.uid).exists())&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;.validate&quot;: &quot;newData.isNumber()&quot;
+      }
+    },
+    &quot;requests&quot;: {
+      &quot;$to&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; auth.uid === $to&quot;,
+        &quot;$from&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((auth.uid === $from &amp;&amp; $from !== $to &amp;&amp; (!newData.exists() || root.child(&#x27;users&#x27;).child($to).exists())) || (auth.uid === $to &amp;&amp; !newData.exists()))&quot;,
+          &quot;.validate&quot;: &quot;newData.val() === true&quot;
+        }
+      }
+    },
+    &quot;friends&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;$f&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((!newData.exists() &amp;&amp; (auth.uid === $u || auth.uid === $f)) || (auth.uid === $u &amp;&amp; root.child(&#x27;requests&#x27;).child($u).child($f).exists()) || (auth.uid === $f &amp;&amp; root.child(&#x27;requests&#x27;).child($f).child($u).exists()))&quot;,
+          &quot;.validate&quot;: &quot;newData.val() === true&quot;
+        }
+      }
+    },
+    &quot;invites&quot;: {
+      &quot;$to&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; auth.uid === $to&quot;,
+        &quot;$from&quot;: {
+          &quot;.read&quot;: &quot;auth !== null &amp;&amp; auth.uid === $from&quot;,
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((auth.uid === $from &amp;&amp; (!newData.exists() || root.child(&#x27;friends&#x27;).child($to).child($from).exists())) || (auth.uid === $to &amp;&amp; !newData.exists()))&quot;,
+          &quot;.validate&quot;: &quot;newData.hasChildren([&#x27;t&#x27;, &#x27;at&#x27;]) &amp;&amp; newData.child(&#x27;t&#x27;).isString() &amp;&amp; newData.child(&#x27;t&#x27;).val().length &lt; 12 &amp;&amp; newData.child(&#x27;at&#x27;).val() === now&quot;
+        }
+      }
+    },
+    &quot;queue&quot;: {
+      &quot;$t&quot;: {
+        &quot;.read&quot;: &quot;auth !== null&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; (((!data.exists() || data.child(&#x27;uid&#x27;).val() === auth.uid || data.child(&#x27;at&#x27;).val() &lt; now - 600000) &amp;&amp; newData.child(&#x27;uid&#x27;).val() === auth.uid) || (!newData.exists() &amp;&amp; (data.child(&#x27;uid&#x27;).val() === auth.uid || newData.parent().parent().child(&#x27;match&#x27;).child(data.child(&#x27;uid&#x27;).val()).exists())))&quot;,
+        &quot;.validate&quot;: &quot;newData.hasChildren([&#x27;uid&#x27;, &#x27;at&#x27;]) &amp;&amp; newData.child(&#x27;at&#x27;).val() === now &amp;&amp; $t.length &lt; 12&quot;
+      }
+    },
+    &quot;match&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((auth.uid === $u &amp;&amp; !newData.exists()) || (newData.isString() &amp;&amp; !root.child(&#x27;games&#x27;).child(newData.val()).exists() &amp;&amp; (root.child(&#x27;invites&#x27;).child(auth.uid).child($u).exists() || root.child(&#x27;queue&#x27;).child(newData.parent().parent().child(&#x27;games&#x27;).child(newData.val()).child(&#x27;t&#x27;).val()).child(&#x27;uid&#x27;).val() === $u) &amp;&amp; ((newData.parent().parent().child(&#x27;games&#x27;).child(newData.val()).child(&#x27;w&#x27;).val() === $u &amp;&amp; newData.parent().parent().child(&#x27;games&#x27;).child(newData.val()).child(&#x27;b&#x27;).val() === auth.uid) || (newData.parent().parent().child(&#x27;games&#x27;).child(newData.val()).child(&#x27;b&#x27;).val() === $u &amp;&amp; newData.parent().parent().child(&#x27;games&#x27;).child(newData.val()).child(&#x27;w&#x27;).val() === auth.uid))))&quot;
+      }
+    },
+    &quot;games&quot;: {
+      &quot;$g&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; data.exists() &amp;&amp; (data.child(&#x27;w&#x27;).val() === auth.uid || data.child(&#x27;b&#x27;).val() === auth.uid || root.child(&#x27;friends&#x27;).child(data.child(&#x27;w&#x27;).val()).child(auth.uid).exists() || root.child(&#x27;friends&#x27;).child(data.child(&#x27;b&#x27;).val()).child(auth.uid).exists())&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.exists() &amp;&amp; newData.hasChildren([&#x27;w&#x27;, &#x27;b&#x27;, &#x27;t&#x27;, &#x27;at&#x27;]) &amp;&amp; !newData.child(&#x27;m&#x27;).exists() &amp;&amp; !newData.child(&#x27;end&#x27;).exists() &amp;&amp; newData.child(&#x27;w&#x27;).val() !== newData.child(&#x27;b&#x27;).val() &amp;&amp; ((newData.child(&#x27;w&#x27;).val() === auth.uid &amp;&amp; newData.parent().parent().child(&#x27;match&#x27;).child(newData.child(&#x27;b&#x27;).val()).val() === $g) || (newData.child(&#x27;b&#x27;).val() === auth.uid &amp;&amp; newData.parent().parent().child(&#x27;match&#x27;).child(newData.child(&#x27;w&#x27;).val()).val() === $g))&quot;,
+        &quot;w&quot;: {
+          &quot;.validate&quot;: &quot;newData.isString()&quot;
+        },
+        &quot;b&quot;: {
+          &quot;.validate&quot;: &quot;newData.isString()&quot;
+        },
+        &quot;t&quot;: {
+          &quot;.validate&quot;: &quot;newData.isString() &amp;&amp; newData.val().length &lt; 12&quot;
+        },
+        &quot;at&quot;: {
+          &quot;.validate&quot;: &quot;newData.val() === now&quot;
+        },
+        &quot;m&quot;: {
+          &quot;$i&quot;: {
+            &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.exists() &amp;&amp; newData.exists() &amp;&amp; !data.parent().parent().child(&#x27;end&#x27;).exists() &amp;&amp; (data.parent().parent().child(&#x27;w&#x27;).val() === auth.uid || data.parent().parent().child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+            &quot;.validate&quot;: &quot;newData.hasChildren([&#x27;u&#x27;, &#x27;p&#x27;, &#x27;at&#x27;]) &amp;&amp; newData.child(&#x27;p&#x27;).val() === auth.uid &amp;&amp; newData.child(&#x27;at&#x27;).val() === now &amp;&amp; newData.child(&#x27;u&#x27;).isString() &amp;&amp; newData.child(&#x27;u&#x27;).val().length &lt;= 5 &amp;&amp; $i.length === 4&quot;
+          }
+        },
+        &quot;draw&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.parent().child(&#x27;end&#x27;).exists() &amp;&amp; (data.parent().child(&#x27;w&#x27;).val() === auth.uid || data.parent().child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+          &quot;.validate&quot;: &quot;newData.val() === auth.uid&quot;
+        },
+        &quot;end&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.exists() &amp;&amp; newData.exists() &amp;&amp; (data.parent().child(&#x27;w&#x27;).val() === auth.uid || data.parent().child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+          &quot;.validate&quot;: &quot;newData.hasChildren([&#x27;how&#x27;, &#x27;by&#x27;, &#x27;win&#x27;]) &amp;&amp; (newData.child(&#x27;by&#x27;).val() === data.parent().child(&#x27;w&#x27;).val() || newData.child(&#x27;by&#x27;).val() === data.parent().child(&#x27;b&#x27;).val()) &amp;&amp; ((newData.child(&#x27;how&#x27;).val() === &#x27;resign&#x27; &amp;&amp; newData.child(&#x27;by&#x27;).val() === auth.uid &amp;&amp; newData.child(&#x27;win&#x27;).val() === (data.parent().child(&#x27;w&#x27;).val() === newData.child(&#x27;by&#x27;).val() ? &#x27;b&#x27; : &#x27;w&#x27;)) || (newData.child(&#x27;how&#x27;).val() === &#x27;draw&#x27; &amp;&amp; newData.child(&#x27;win&#x27;).val() === &#x27;d&#x27; &amp;&amp; data.parent().child(&#x27;draw&#x27;).exists() &amp;&amp; data.parent().child(&#x27;draw&#x27;).val() !== auth.uid) || (newData.child(&#x27;how&#x27;).val() === &#x27;abort&#x27; &amp;&amp; newData.child(&#x27;win&#x27;).val() === &#x27;n&#x27; &amp;&amp; !data.parent().child(&#x27;m&#x27;).child(&#x27;m001&#x27;).exists()) || (newData.child(&#x27;how&#x27;).val() === &#x27;stale&#x27; &amp;&amp; newData.child(&#x27;win&#x27;).val() === &#x27;d&#x27; &amp;&amp; data.parent().child(&#x27;m&#x27;).child(&#x27;m001&#x27;).exists()) || ((newData.child(&#x27;how&#x27;).val() === &#x27;time&#x27; || newData.child(&#x27;how&#x27;).val() === &#x27;mate&#x27;) &amp;&amp; newData.child(&#x27;win&#x27;).val() === (data.parent().child(&#x27;w&#x27;).val() === newData.child(&#x27;by&#x27;).val() ? &#x27;b&#x27; : &#x27;w&#x27;)))&quot;
+        },
+        &quot;r&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.exists() &amp;&amp; data.parent().child(&#x27;end&#x27;).exists() &amp;&amp; data.parent().child(&#x27;m&#x27;).child(&#x27;m001&#x27;).exists() &amp;&amp; (data.parent().child(&#x27;w&#x27;).val() === auth.uid || data.parent().child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+          &quot;.validate&quot;: &quot;newData.val() === true&quot;
+        },
+        &quot;$other&quot;: {
+          &quot;.validate&quot;: false
+        }
+      }
+    },
+    &quot;ratings&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null&quot;,
+        &quot;$s&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; ((auth.uid === $u &amp;&amp; newData.child(&#x27;g&#x27;).val() === &#x27;bot&#x27; &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).exists() &amp;&amp; !root.child(&#x27;botspel&#x27;).child($u).child(&#x27;r&#x27;).exists() &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;s&#x27;).val() === $s &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;m&#x27;).child(&#x27;m001&#x27;).exists() &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;at&#x27;).val() &lt; now - 10000 &amp;&amp; newData.parent().parent().parent().child(&#x27;botspel&#x27;).child($u).child(&#x27;r&#x27;).val() === true) || (auth.uid === $u &amp;&amp; !newData.exists()) || (newData.child(&#x27;g&#x27;).isString() &amp;&amp; !root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;r&#x27;).exists() &amp;&amp; newData.parent().parent().parent().child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;r&#x27;).val() === true &amp;&amp; (root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;w&#x27;).val() === auth.uid || root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;b&#x27;).val() === auth.uid) &amp;&amp; (root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;w&#x27;).val() === $u || root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;b&#x27;).val() === $u)))&quot;,
+          &quot;.validate&quot;: &quot;newData.hasChildren([&#x27;e&#x27;, &#x27;n&#x27;, &#x27;g&#x27;]) &amp;&amp; ($s === &#x27;rapid&#x27; || $s === &#x27;blitz&#x27; || $s === &#x27;bullet&#x27;) &amp;&amp; newData.child(&#x27;e&#x27;).isNumber() &amp;&amp; newData.child(&#x27;e&#x27;).val() &gt;= 100 &amp;&amp; newData.child(&#x27;e&#x27;).val() &lt;= 4000 &amp;&amp; newData.child(&#x27;n&#x27;).val() === (data.child(&#x27;n&#x27;).exists() ? data.child(&#x27;n&#x27;).val() : 0) + 1 &amp;&amp; newData.child(&#x27;e&#x27;).val() - (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300) &lt;= 64 &amp;&amp; newData.child(&#x27;e&#x27;).val() - (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300) &gt;= -64 &amp;&amp; (newData.child(&#x27;g&#x27;).val() === &#x27;bot&#x27; ? (root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() === &#x27;d&#x27; || (root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() === root.child(&#x27;botspel&#x27;).child($u).child(&#x27;k&#x27;).val() &amp;&amp; newData.child(&#x27;e&#x27;).val() &gt;= (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300)) || (root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() !== root.child(&#x27;botspel&#x27;).child($u).child(&#x27;k&#x27;).val() &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() !== &#x27;n&#x27; &amp;&amp; newData.child(&#x27;e&#x27;).val() &lt;= (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300))) : (root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() === &#x27;d&#x27; || ((root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;end&#x27;).child(&#x27;win&#x27;).val() === &#x27;w&#x27;) === (root.child(&#x27;games&#x27;).child(newData.child(&#x27;g&#x27;).val()).child(&#x27;w&#x27;).val() === $u) ? newData.child(&#x27;e&#x27;).val() &gt;= (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300) : newData.child(&#x27;e&#x27;).val() &lt;= (data.child(&#x27;e&#x27;).exists() ? data.child(&#x27;e&#x27;).val() : 300))))&quot;
+        }
+      }
+    },
+    &quot;chats&quot;: {
+      &quot;$g&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; (root.child(&#x27;games&#x27;).child($g).child(&#x27;w&#x27;).val() === auth.uid || root.child(&#x27;games&#x27;).child($g).child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; !newData.exists() &amp;&amp; root.child(&#x27;games&#x27;).child($g).child(&#x27;end&#x27;).exists() &amp;&amp; (root.child(&#x27;games&#x27;).child($g).child(&#x27;w&#x27;).val() === auth.uid || root.child(&#x27;games&#x27;).child($g).child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+        &quot;$k&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; !data.exists() &amp;&amp; newData.exists() &amp;&amp; (root.child(&#x27;games&#x27;).child($g).child(&#x27;w&#x27;).val() === auth.uid || root.child(&#x27;games&#x27;).child($g).child(&#x27;b&#x27;).val() === auth.uid)&quot;,
+          &quot;.validate&quot;: &quot;newData.child(&#x27;p&#x27;).val() === auth.uid &amp;&amp; newData.child(&#x27;at&#x27;).val() === now &amp;&amp; ((newData.child(&#x27;q&#x27;).isNumber() &amp;&amp; newData.child(&#x27;q&#x27;).val() &gt;= 0 &amp;&amp; newData.child(&#x27;q&#x27;).val() &lt; 8 &amp;&amp; !newData.child(&#x27;x&#x27;).exists()) || (newData.child(&#x27;x&#x27;).isString() &amp;&amp; newData.child(&#x27;x&#x27;).val().length &gt; 0 &amp;&amp; newData.child(&#x27;x&#x27;).val().length &lt;= 120 &amp;&amp; !newData.child(&#x27;q&#x27;).exists() &amp;&amp; root.child(&#x27;friends&#x27;).child(root.child(&#x27;games&#x27;).child($g).child(&#x27;w&#x27;).val()).child(root.child(&#x27;games&#x27;).child($g).child(&#x27;b&#x27;).val()).exists() &amp;&amp; root.child(&#x27;friends&#x27;).child(root.child(&#x27;games&#x27;).child($g).child(&#x27;b&#x27;).val()).child(root.child(&#x27;games&#x27;).child($g).child(&#x27;w&#x27;).val()).exists()))&quot;
+        }
+      }
+    },
+    &quot;playing&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; (auth.uid === $u || root.child(&#x27;friends&#x27;).child($u).child(auth.uid).exists())&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;.validate&quot;: &quot;newData.val() === &#x27;bot&#x27; || (newData.isString() &amp;&amp; (root.child(&#x27;games&#x27;).child(newData.val()).child(&#x27;w&#x27;).val() === $u || root.child(&#x27;games&#x27;).child(newData.val()).child(&#x27;b&#x27;).val() === $u))&quot;
+      }
+    },
+    &quot;botspel&quot;: {
+      &quot;$u&quot;: {
+        &quot;.read&quot;: &quot;auth !== null &amp;&amp; (auth.uid === $u || root.child(&#x27;friends&#x27;).child($u).child(auth.uid).exists())&quot;,
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; auth.uid === $u&quot;,
+        &quot;i&quot;: {
+          &quot;.validate&quot;: &quot;newData.isNumber() &amp;&amp; newData.val() &gt;= 0 &amp;&amp; newData.val() &lt; 20&quot;
+        },
+        &quot;k&quot;: {
+          &quot;.validate&quot;: &quot;newData.val() === &#x27;w&#x27; || newData.val() === &#x27;b&#x27;&quot;
+        },
+        &quot;s&quot;: {
+          &quot;.validate&quot;: &quot;newData.val() === &#x27;rapid&#x27; || newData.val() === &#x27;blitz&#x27; || newData.val() === &#x27;bullet&#x27;&quot;
+        },
+        &quot;t&quot;: {
+          &quot;.validate&quot;: &quot;newData.isString() &amp;&amp; newData.val().length &lt; 12&quot;
+        },
+        &quot;e&quot;: {
+          &quot;.validate&quot;: &quot;newData.isNumber()&quot;
+        },
+        &quot;at&quot;: {
+          &quot;.validate&quot;: &quot;newData.val() === now&quot;
+        },
+        &quot;m&quot;: {
+          &quot;$i&quot;: {
+            &quot;.validate&quot;: &quot;$i.length === 4 &amp;&amp; newData.child(&#x27;u&#x27;).isString() &amp;&amp; newData.child(&#x27;u&#x27;).val().length &lt;= 5 &amp;&amp; (newData.child(&#x27;p&#x27;).val() === $u || newData.child(&#x27;p&#x27;).val() === &#x27;bot&#x27;) &amp;&amp; newData.child(&#x27;at&#x27;).isNumber()&quot;
+          }
+        },
+        &quot;end&quot;: {
+          &quot;.validate&quot;: &quot;newData.child(&#x27;how&#x27;).isString() &amp;&amp; newData.child(&#x27;how&#x27;).val().length &lt; 8 &amp;&amp; (newData.child(&#x27;win&#x27;).val() === &#x27;w&#x27; || newData.child(&#x27;win&#x27;).val() === &#x27;b&#x27; || newData.child(&#x27;win&#x27;).val() === &#x27;d&#x27; || newData.child(&#x27;win&#x27;).val() === &#x27;n&#x27;) &amp;&amp; (newData.child(&#x27;by&#x27;).val() === $u || newData.child(&#x27;by&#x27;).val() === &#x27;bot&#x27;)&quot;
+        },
+        &quot;r&quot;: {
+          &quot;.validate&quot;: &quot;newData.val() === true &amp;&amp; root.child(&#x27;botspel&#x27;).child($u).child(&#x27;end&#x27;).exists()&quot;
+        },
+        &quot;$other&quot;: {
+          &quot;.validate&quot;: false
+        }
+      }
+    },
+    &quot;bots&quot;: {
+      &quot;.read&quot;: &quot;auth !== null&quot;,
+      &quot;$i&quot;: {
+        &quot;.write&quot;: &quot;auth !== null &amp;&amp; newData.exists() &amp;&amp; (!data.exists() || data.child(&#x27;at&#x27;).val() &lt; now - 3000)&quot;,
+        &quot;.validate&quot;: &quot;$i.matches(/^(1?[0-9])$/) &amp;&amp; newData.hasChildren([&#x27;e&#x27;, &#x27;n&#x27;, &#x27;at&#x27;]) &amp;&amp; newData.child(&#x27;at&#x27;).val() === now &amp;&amp; newData.child(&#x27;e&#x27;).isNumber() &amp;&amp; newData.child(&#x27;e&#x27;).val() &gt;= 1 &amp;&amp; newData.child(&#x27;e&#x27;).val() &lt;= 4000 &amp;&amp; newData.child(&#x27;n&#x27;).val() === (data.exists() ? data.child(&#x27;n&#x27;).val() : 0) + 1 &amp;&amp; (!data.exists() || (newData.child(&#x27;e&#x27;).val() - data.child(&#x27;e&#x27;).val() &lt;= 32 &amp;&amp; newData.child(&#x27;e&#x27;).val() - data.child(&#x27;e&#x27;).val() &gt;= -32))&quot;
+      }
+    },
+    &quot;leer&quot;: {
+      &quot;.read&quot;: &quot;auth !== null&quot;,
+      &quot;$c&quot;: {
+        &quot;$o&quot;: {
+          &quot;.write&quot;: &quot;auth !== null &amp;&amp; newData.exists() &amp;&amp; (!data.exists() || data.child(&#x27;at&#x27;).val() &lt; now - 1000)&quot;,
+          &quot;.validate&quot;: &quot;($c === &#x27;w&#x27; || $c === &#x27;b&#x27;) &amp;&amp; $o.length &lt; 40 &amp;&amp; newData.hasChildren([&#x27;n&#x27;, &#x27;p&#x27;, &#x27;at&#x27;]) &amp;&amp; newData.child(&#x27;at&#x27;).val() === now &amp;&amp; newData.child(&#x27;n&#x27;).val() === (data.exists() ? data.child(&#x27;n&#x27;).val() : 0) + 1 &amp;&amp; newData.child(&#x27;p&#x27;).isNumber() &amp;&amp; newData.child(&#x27;p&#x27;).val() - (data.exists() ? data.child(&#x27;p&#x27;).val() : 0) &gt;= 0 &amp;&amp; newData.child(&#x27;p&#x27;).val() - (data.exists() ? data.child(&#x27;p&#x27;).val() : 0) &lt;= 1.001&quot;
+        }
+      }
+    }
+  }
+}
+</textarea>
+<script>const t=document.getElementById('t'),k=document.getElementById('k');k.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}k.textContent='Gekopieerd!'}</script></body></html>

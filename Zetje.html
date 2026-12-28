@@ -143,7 +143,7 @@ a{color:inherit}
 <input type="checkbox" id="zelf" autocomplete="off" hidden>
 <div class="klok" id="ck"><div><span id="wie"></span><div class="buit" id="buitHij"></div></div><b>10:00</b></div>
 <div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg><div id="roep" role="status" hidden></div></div>
-<div class="klok" id="mk"><div><span>You<span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
+<div class="klok" id="mk"><div><span><span id="jij">You</span><span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
 <div id="nav" role="group" aria-label="Look back at the moves" hidden><button id="n0" aria-label="First position">«</button><button id="n1" aria-label="One move back">‹</button><span id="navt"></span><button id="n2" aria-label="One move forward">›</button><button id="n3" aria-label="Latest position">»</button></div>
 <button id="an" hidden>Analyze game</button>
 <div id="coach" aria-live="polite"></div>
@@ -161,6 +161,7 @@ a{color:inherit}
 <p id="motor">Loading Stockfish…</p>
 <p>Stockfish 19 lite is free software under the GNU GPL v3 (full text below), used unmodified. Source: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a> and <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a>.</p>
 <p>The coaches are fan-made and only inspired by playing styles. The real players did not make, approve or voice this game.</p>
+<p>Online, players with a picture in front of their name are computer characters.</p>
 <p>Puzzles come from the <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess open database</a> (CC0), selected by <a href="https://github.com/Iamsdt/chess" target="_blank" rel="noopener">Chess King</a>.</p></details>
 <details><summary>GNU GPL v3, license of Stockfish</summary><pre style="white-space:pre-wrap;font-size:.75rem">                    GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -11112,7 +11113,7 @@ function tekenAlles(tot){
   $('navt').textContent=tot<hist.length?'Move '+tot+' of '+hist.length:over?'Final position':'Current position';
   $('n0').disabled=$('n1').disabled=!tot;
   $('n2').disabled=$('n3').disabled=tot===hist.length;
-  $('an').hidden=!over||!hist.length||!!elders()||!!les||!!hist.rev||!!hist.bezig;
+  $('an').hidden=!!(net&&net.kijker)||!over||!hist.length||!!elders()||!!les||!!hist.rev||!!hist.bezig;
 }
 function naarStand(i){
   if(les||elders())return;
@@ -11244,9 +11245,9 @@ function toonElo(){
   $('m2t').textContent='No help, and every game counts. Your Elo: '+Object.entries(elos).map(([n,e])=>n+' '+e[1]).join(', ')+'.';
   $('m3t').textContent='10,000 puzzles that match your level. Your puzzle rating is '+pzElo+'.';
   $('nb').hidden=vast;
-  $('op').hidden=net?!!over:!vast;
+  $('op').hidden=net?!!over||!!net.kijker:!vast;
   $('op').textContent=net&&hist.length<2?'Call off':'Resign';
-  $('dr').hidden=!net||!!over||hist.length<2;
+  $('dr').hidden=!net||!!net.kijker||!!over||hist.length<2;
 }
 function wachtTekst(){
   let t=check(S)?"You're in check.":'Your move.';
@@ -11334,6 +11335,13 @@ function turn(){
     net.klaar(!legal(S).length&&check(S));
   }
   if(over)over+=eloUit(legal(S).length||!check(S)?.5:S.w===me?0:1);
+  if(net&&net.kijker){
+    // meekijken: alleen tonen, nooit zelf zetten
+    juich=false;
+    if(over)over=net.slot();
+    draw();
+    return say(over||net.stand(),over?net.knoppen():[],true);
+  }
   const vooraf=!over&&S.w===me&&pre&&legal(S).find(m=>m.f===pre.f&&m.t===pre.t);
   if(over||S.w===me){
     preSel=!over&&preVan>=0;
@@ -11948,14 +11956,14 @@ bord.onpointerdown=e=>{
     if(!over)naarStand(hist.length);
     return;
   }
-  if(muis&&(kijkNr()!==null||S.w===me||les||over||puz||!eigen(i)&&preVan<0)){
+  if(muis&&(kijkNr()!==null||net&&net.kijker||S.w===me||les||over||puz||!eigen(i)&&preVan<0)){
     sleep={i,pijl:true};
     bord.setPointerCapture(e.pointerId);
     return;
   }
   preSel=false;
   if(!muis&&pijlLijst().length){pijlen=[];tekenPijlen()}
-  if(les||over)return;
+  if(les||over||net&&net.kijker)return;
   if(S.w!==me&&!rechts){
     if(pre||preVan>=0){pre=null;preVan=-1;draw()}
     return;
@@ -12011,7 +12019,7 @@ bord.onpointerup=e=>{
 };
 bord.onpointercancel=()=>{stopSleep();draw()};
 function tap(i){
-  if(les||over||pending||S.w!==me||kijkNr()!==null)return;
+  if(les||over||pending||S.w!==me||kijkNr()!==null||net&&net.kijker)return;
   if(tut&&tutKlik(i))return;
   const ms=legal(S).filter(m=>m.f===sel&&m.t===i);
   if(ms.length>1)return clearTimeout(timer),busy=false,vraag=S,draw(),say('Promote to what?',ms.map(m=>[{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[m.p],()=>tryMove(m)]));
@@ -12302,7 +12310,7 @@ async function tutHint(){
 }
 function naarMenu(){
   if(net){
-    if(!over)return net.vraagWeg();
+    if(!over||net.kijker)return net.vraagWeg();
     net.sluit(true);
   }
   document.querySelector('main').classList.remove('lobby');
