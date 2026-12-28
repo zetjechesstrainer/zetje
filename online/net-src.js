@@ -27,7 +27,21 @@ function fout(e){
 }
 const mens=t=>Object.assign(new Error(t),{mens:t});
 function melding(t){bericht=t;teken()}
-const naamVan=async u=>namen[u]||(namen[u]=await lees('users/'+u+'/name')||'Unknown');
+const naamVan=async u=>{
+  if(namen[u])return namen[u];
+  const n=await lees('users/'+u+'/name');
+  return n?namen[u]=n:'Unknown';
+};
+const GESLOTEN='The database is still locked. The owner has to publish the rules in Firebase.';
+// naam vastleggen; na het aanmaken kan de database je even nog niet herkennen, dus een paar keer proberen
+async function legVast(user,n){
+  for(let i=0;;i++)try{
+    return await update(r('/'),{['names/'+n.toLowerCase()]:user.uid,['users/'+user.uid+'/name']:n});
+  }catch(e){
+    if(i===3)throw /permission/i.test(e.code||e.message)?mens(GESLOTEN):e;
+    await new Promise(k=>setTimeout(k,500*(i+1)));
+  }
+}
 const adres=n=>n.toLowerCase()+'@zetje.example';
 
 /* account */
@@ -39,8 +53,8 @@ async function inloggen(n,w,nieuw){
   bezigAccount=true;
   try{
     const {user}=await createUserWithEmailAndPassword(auth,adres(n),w);
-    await update(r('/'),{['names/'+n.toLowerCase()]:user.uid,['users/'+user.uid+'/name']:n});
     bezigAccount=false;
+    try{localStorage.setItem('netNaam',n)}catch{}
     await binnen(user);
   }finally{bezigAccount=false}
 }
@@ -50,8 +64,21 @@ async function binnen(user){
   ik=user&&user.uid;vrienden={};aanvragen={};uitnodigingen={};online={};gevraagd={};zoekt=null;
   try{if(ik)localStorage.setItem('netIn','1');else localStorage.removeItem('netIn')}catch{}
   if(!ik){naam='';return teken()}
-  naam=await naamVan(ik);
-  if(!ik)return;
+  naam=user.email.split('@')[0];
+  try{
+    let n=await lees('users/'+ik+'/name').catch(e=>{if(/permission/i.test(e.code||e.message))return null;throw e});
+    if(!n){
+      // nieuw account, of een account waarvan het aanmaken halverwege stopte
+      let w;try{w=localStorage.getItem('netNaam')}catch{}
+      n=w&&w.toLowerCase()===naam?w:naam;
+      await legVast(user,n);
+    }
+    naam=namen[user.uid]=n;
+  }catch(e){
+    if(ik===user.uid)melding(fout(e));
+    return;
+  }
+  if(ik!==user.uid)return;
   uit.push(onValue(r('.info/connected'),s=>{
     if(!s.val()||!ik)return;
     onDisconnect(r('status/'+ik)).remove();
