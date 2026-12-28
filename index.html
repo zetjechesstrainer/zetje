@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zetje – chess trainer</title>
+<meta name="claude:search" content="Chess trainer against the computer with a talking coach, Alien Gambit lessons, a choice of opening and coach voice, hints and a 10 minute clock.">
+<style>@font-face{font-family:'Bricolage Grotesque';font-weight:200 800;font-display:swap;src:url(font.woff2) format('woff2')}</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/apple.png">
+<meta name="apple-mobile-web-app-title" content="Zetje">
+<meta name="theme-color" content="#121b23">
+<style>
+:root{--bg:#eef2f4;--ink:#172330;--panel:#fff;--l:#dde6ea;--d:#557f9a;--hint:#f2b134;--bad:#d9503d;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121b23;--ink:#e8eef2;--panel:#1d2a35;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121b23;--ink:#e8eef2;--panel:#1d2a35;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{margin:0 0 10px;font-size:2rem}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;width:100%;container-type:inline-size;border-radius:6px;overflow:hidden}
+#board button{position:relative;border:0;border-radius:0;padding:0;min-width:0;min-height:0;background:var(--l);font:9.5cqw/1 'Segoe UI Symbol',serif;display:grid;place-items:center}
+#board .d{background:var(--d)}
+#board .last{box-shadow:inset 0 0 0 100px #f2b13455}
+#board .sel,#board .hint{background:var(--hint)}
+#board .bad{background:var(--bad)}
+#board{touch-action:none;user-select:none;-webkit-user-select:none}
+#board .pre{background:#e0705f}
+#board .weg{color:transparent;text-shadow:none}
+.geest{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-50%);font-family:'Segoe UI Symbol',serif;line-height:1}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
+.pb{color:#111;text-shadow:0 0 2px #fff8}
+.dot::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:#17233066}
+.dot.pw::after,.dot.pb::after{width:92%;height:92%;background:none;border:3px solid #17233088}
+#coach{background:var(--panel);border-left:5px solid var(--hint);padding:12px 14px;margin:12px 0;min-height:76px}
+#coach button{margin:8px 8px 0 0}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--d);border-radius:8px;padding:7px 12px;cursor:pointer}
+select:disabled,button:disabled{opacity:.5;cursor:not-allowed}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+header h1{margin:0}
+.start #mm{display:none}
+.start>:not(header):not(#menu){display:none!important}
+main:not(.start)>#menu{display:none}
+#menu{display:grid;gap:10px;margin-top:16px}
+#menu button{display:grid;grid-template-columns:3rem 1fr;gap:0 12px;align-items:center;text-align:left;padding:16px}
+#menu [hidden]{display:none}
+#menu i{grid-row:span 2;font:2.6rem/1 'Segoe UI Symbol',serif;color:var(--d);text-align:center}
+#menu b{font-size:1.25rem}
+main:not(.lijst)>#lessen{display:none}
+.lijst>:not(header):not(#lessen){display:none!important}
+#lessen p{margin:0 0 8px}
+#lessen progress{width:100%;height:12px;accent-color:var(--hint)}
+#lessen h2{font-size:1.15rem;margin:20px 0 8px}
+#lessen .door{width:100%;margin-top:12px;padding:14px;background:var(--hint);border-color:var(--hint);color:#172330;font-weight:700}
+.lesrij{display:flex;flex-wrap:wrap;gap:8px}
+.lesrij .af{border-color:#1c8f58}
+#coach.goed{border-left-color:#1c8f58}
+#board .doel{box-shadow:inset 0 0 0 3px var(--hint)}
+#menu button:hover{border-color:var(--hint)}
+.alleen .train{display:none}
+button:focus-visible{outline:3px solid var(--hint);outline-offset:-3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#list{margin-top:14px;font-variant-numeric:tabular-nums}
+.klok{display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px 2px}
+.klok>div{display:contents}
+.klok>b{order:1}
+.klok .buit{order:2;grid-column:1/-1}
+.klok b{font-size:1.5rem;font-variant-numeric:tabular-nums;padding:0 8px;border-radius:6px}
+.klok.aan b{background:var(--hint);color:#172330}
+#oordeel{margin-left:8px;padding:3px 10px;border-radius:6px;color:#fff;font-weight:700}
+#oordeel:empty{display:none}
+.buit{display:flex;align-items:center;gap:8px;min-height:34px;font-weight:700}
+.vak{background:var(--d);border-radius:6px;padding:3px 7px;font:400 min(22px,5vw)/1.2 'Segoe UI Symbol',serif;white-space:nowrap}
+.vak span+span{margin-left:4px}
+#bordvak{position:relative}
+#pijlen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pijlen g{opacity:.8;stroke:#1c8f58;fill:#1c8f58}
+#pijlen polyline,#pijlen circle{fill:none}
+.spel{display:contents}
+.alleen #ub,.alleen:not(.puzzel) #hb{display:none}
+.puzzel .klok,.puzzel .spel{display:none}
+.pzinfo{opacity:.8;font-size:.9rem}
+details{margin-top:14px}
+a{color:inherit}
+#board button::before{content:attr(data-c);text-shadow:none;position:absolute;left:3px;bottom:1px;font:700 11px/1.2 sans-serif;color:#172330}
+</style>
+</head>
+<body>
+<main class="start">
+<header><h1 id="titel">Zetje</h1><button id="mm">Menu</button></header>
+<nav id="menu" aria-label="Choose what to play">
+<button id="m1"><i aria-hidden="true">♞︎</i><b>Training</b><span>Play the computer with a coach, hints and move ratings.</span></button>
+<button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
+<button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
+<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
+<button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
+</nav>
+<section id="lessen"></section>
+<input type="checkbox" id="zelf" autocomplete="off" hidden>
+<div class="klok" id="ck"><div><span id="wie"></span><div class="buit" id="buitHij"></div></div><b>10:00</b></div>
+<div id="bordvak"><div id="board"></div><svg id="pijlen" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+<div class="klok" id="mk"><div><span>You<span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
+<div id="coach" aria-live="polite"></div>
+<div class="row">
+<button id="hb">Hint</button><span class="spel"><button id="ub">Undo</button><button id="nb">New game</button><button id="op" hidden>Resign</button><button id="cb" class="train">Switch sides</button><button id="pz" class="train">Puzzles</button>
+<label class="train">Time <select id="tempo"><optgroup label="Rapid"><option value="600,0" selected>Rapid 10 min</option><option value="900,10">Rapid 15 min + 10 sec</option><option value="1800,0">Rapid 30 min</option></optgroup><optgroup label="Blitz"><option value="180,2">Blitz 3 min + 2 sec</option><option value="300,0">Blitz 5 min</option></optgroup><optgroup label="Bullet"><option value="60,0">Bullet 1 min</option><option value="120,1">Bullet 2 min + 1 sec</option></optgroup></select></label>
+<label>Opponent <select id="lv"></select></label>
+<label class="train">Your opening <select id="mij"><option value="">Any opening</option></select></label>
+<label class="train">Computer's opening <select id="opn"><option value="">Any opening</option></select></label><button id="ex" class="train">Show example</button></span>
+<label class="train">Coach voice <select id="stem"><option value="w">👽 Witty</option><option value="m">🐈 Pepper</option><option value="g" selected>♟ GothamChess style</option><option value="h">⚡ Hikaru style</option><option value="c">🧭 Carlsen style</option><option value="f">🎯 Fischer style</option><option value="k">🔥 Kasparov style</option><option value="t">🌪 Tal style</option><option value="b">💎 Capablanca style</option><option value="r">🧱 Karpov style</option><option value="p">🏹 Judit Polgár style</option><option value="a">🚀 Anand style</option><option value="off">Voice off</option></select></label>
+</div>
+<details style="margin-top:14px"><summary>FIDE top 10, December 2026</summary><ol><li>Magnus Carlsen 2804</li><li>Fabiano Caruana 2792</li><li>Hikaru Nakamura 2792</li><li>Javokhir Sindarov 2782</li><li>Wei Yi 2758</li><li>Wesley So 2757</li><li>Alireza Firouzja 2756</li><li>Anish Giri 2756</li><li>Praggnanandhaa R 2751</li><li>Nodirbek Abdusattorov 2751</li></ol></details>
+<details><summary>Engine and sources</summary>
+<p id="motor">Loading Stockfish…</p>
+<p>Stockfish 19 lite is free software under the <a href="engine/Copying.txt" target="_blank" rel="noopener">GNU GPL v3</a>, used unmodified. Source: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a> and <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a>.</p>
+<p>The coaches are fan-made and only inspired by playing styles. The real players did not make, approve or voice this game.</p>
+<p>Puzzles come from the <a href="https://database.lichess.org/" target="_blank" rel="noopener">Lichess open database</a> (CC0), selected by <a href="https://github.com/Iamsdt/chess" target="_blank" rel="noopener">Chess King</a>.</p></details>
+<div id="list"></div>
+</main>
+<script>
+const V={p:100,n:320,b:330,r:500,q:900,k:0},NL={p:'',n:'N',b:'B',r:'R',q:'Q',k:'K'},NAAM={n:'knight',b:'bishop',r:'rook',q:'queen'};
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],K=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const isW=p=>p<'a',sq=i=>'abcdefgh'[i&7]+(8-(i>>3));
+
+function att(b,s,w){
+  const r=s>>3,f=s&7,me=p=>w?p.toUpperCase():p;
+  const at=(y,x)=>y<0||y>7||x<0||x>7?null:b[y*8+x];
+  const pr=r+(w?1:-1);
+  if(at(pr,f-1)===me('p')||at(pr,f+1)===me('p'))return true;
+  if(N.some(([y,x])=>at(r+y,f+x)===me('n'))||K.some(([y,x])=>at(r+y,f+x)===me('k')))return true;
+  return K.some(([y,x])=>{
+    for(let i=1;;i++){
+      const q=at(r+y*i,f+x*i);
+      if(q===null)return false;
+      if(q)return q===me('q')||q===me(y&&x?'b':'r');
+    }
+  });
+}
+function gen(s){
+  const {b,w}=s,out=[];
+  for(let i=0;i<64;i++){
+    const p=b[i];
+    if(!p||isW(p)!==w)continue;
+    const r=i>>3,f=i&7,t=p.toLowerCase(),add=(to,x)=>out.push({f:i,t:to,...x});
+    if(t==='p'){
+      const d=w?-1:1,y=r+d;
+      const push=to=>{if(y===0||y===7)for(const q of 'qrbn')add(to,{p:q});else add(to)};
+      if(!b[y*8+f]){push(y*8+f);if(r===(w?6:1)&&!b[(y+d)*8+f])add((y+d)*8+f,{d:1})}
+      for(const x of [f-1,f+1]){
+        if(x<0||x>7)continue;
+        const to=y*8+x;
+        if(b[to]&&isW(b[to])!==w)push(to);else if(to===s.ep)add(to,{e:1});
+      }
+      continue;
+    }
+    const dirs=t==='n'?N:t==='b'?K.slice(4):t==='r'?K.slice(0,4):K;
+    for(const [dy,dx] of dirs)for(let k=1;k<('brq'.includes(t)?8:2);k++){
+      const y=r+dy*k,x=f+dx*k;
+      if(y<0||y>7||x<0||x>7)break;
+      const q=b[y*8+x];
+      if(q&&isW(q)===w)break;
+      add(y*8+x);
+      if(q)break;
+    }
+    const row=w?56:0;
+    if(t==='k'&&i===row+4&&!att(b,i,!w)){
+      if(s.c.includes(w?'K':'k')&&!b[row+5]&&!b[row+6]&&!att(b,row+5,!w))add(row+6,{o:1});
+      if(s.c.includes(w?'Q':'q')&&!b[row+3]&&!b[row+2]&&!b[row+1]&&!att(b,row+3,!w))add(row+2,{o:1});
+    }
+  }
+  return out;
+}
+function make(s,m){
+  const b=s.b.slice(),p=b[m.f],cap=b[m.t];
+  b[m.t]=m.p?(s.w?m.p.toUpperCase():m.p):p;b[m.f]='';
+  if(m.e)b[m.t+(s.w?8:-8)]='';
+  if(m.o){const k=m.t>m.f,from=m.f+(k?3:-4);b[m.f+(k?1:-1)]=b[from];b[from]=''}
+  let c=s.c;
+  for(const [q,x] of [[60,'KQ'],[4,'kq'],[63,'K'],[56,'Q'],[7,'k'],[0,'q']])
+    if(m.f===q||m.t===q)for(const l of x)c=c.replace(l,'');
+  return {b,w:!s.w,c,ep:m.d?(m.f+m.t)/2:-1,h:cap||p.toLowerCase()==='p'?0:s.h+1};
+}
+const left=n=>att(n.b,n.b.indexOf(n.w?'k':'K'),n.w);
+const check=s=>att(s.b,s.b.indexOf(s.w?'K':'k'),!s.w);
+const legal=s=>gen(s).filter(m=>!left(make(s,m)));
+const pri=(s,m)=>s.b[m.t]?10*V[s.b[m.t].toLowerCase()]-V[s.b[m.f].toLowerCase()]:m.p?800:0;
+const sort=(s,a)=>a.sort((x,y)=>pri(s,y)-pri(s,x));
+function ev(s){
+  let v=0;
+  const end=!s.b.includes('q')&&!s.b.includes('Q');
+  s.b.forEach((p,i)=>{
+    if(!p)return;
+    const w=isW(p),t=p.toLowerCase(),r=w?7-(i>>3):i>>3,f=i&7,c=7-Math.abs(3.5-f)-Math.abs(3.5-(i>>3));
+    let x=V[t];
+    if(t==='p')x+=r*6+(f===3||f===4?r*6:0);
+    else if(t==='n'||t==='b')x+=c*8-(r?0:20);
+    else if(t==='q')x+=c*2;
+    else if(t==='r')x+=r===6?20:0;
+    else x+=end?c*10:r?-r*25:(f===6||f===2||f===1)?40:0;
+    v+=w?x:-x;
+  });
+  v+=kennis(s.b);
+  return s.w?v:-v;
+}
+function quiet(s,a,b,q){
+  const v=ev(s);
+  if(v>=b)return b;
+  if(v>a)a=v;
+  if(q>3)return a;
+  for(const m of sort(s,gen(s).filter(m=>s.b[m.t]))){
+    const n=make(s,m);
+    if(left(n))continue;
+    const x=-quiet(n,-b,-a,q+1);
+    if(x>=b)return b;
+    if(x>a)a=x;
+  }
+  return a;
+}
+function neg(s,d,a,b,ply){
+  if(s.h>=100)return 0;
+  if(d<=0)return quiet(s,a,b,0);
+  const ms=sort(s,legal(s));
+  if(!ms.length)return check(s)?ply-1e5:0;
+  for(const m of ms){
+    const v=-neg(make(s,m),d-1,-b,-a,ply+1);
+    if(v>=b)return b;
+    if(v>a)a=v;
+  }
+  return a;
+}
+function best(s,d,noise){
+  let top=-1e9,pick=null,val=-1e9;
+  for(const m of sort(s,legal(s))){
+    const v=-neg(make(s,m),d-1,-1e9,noise-top,1),r=v+Math.random()*noise;
+    if(r>top){top=r;pick=m;val=v}
+  }
+  return [pick,val];
+}
+function san(s,m){
+  let t;
+  if(m.o)t=m.t>m.f?'O-O':'O-O-O';
+  else{
+    const p=s.b[m.f].toLowerCase(),cap=s.b[m.t]||m.e;
+    let d='';
+    if(p==='p'){if(cap)d=sq(m.f)[0]}
+    else{
+      const o=legal(s).filter(x=>x.t===m.t&&x.f!==m.f&&s.b[x.f]===s.b[m.f]);
+      if(o.length)d=o.every(x=>(x.f&7)!==(m.f&7))?sq(m.f)[0]:o.every(x=>x.f>>3!==m.f>>3)?sq(m.f)[1]:sq(m.f);
+    }
+    t=NL[p]+d+(cap?'x':'')+sq(m.t)+(m.p?'='+NL[m.p]:'');
+  }
+  const n=make(s,m);
+  if(check(n))t+=legal(n).length?'+':'#';
+  return t;
+}
+
+const $=id=>document.getElementById(id);
+let menu=true,tut=null,rated=false,pijlen=[],pijlS=null,preSel=false,pre=null,preVan=-1,sleep=null,S,me=true,hist,last,sel,hint,pending,busy,over,timer,tijd,tik,les;
+const O={
+'Alien Gambit':[['e2e4','White takes the centre.'],['c7c6','The Caro-Kann.'],['d2d4','Two pawns in the middle.'],['d7d5','Black hits back.'],['b1c3','Defend e4.'],['d5e4','Black takes.'],['c3e4','Take back with the knight.'],['g8f6','Black challenges it.'],['e4g5','The knight jumps forward instead of trading.'],['h7h6','Natural, and this is the trap.'],['g5f7','The Alien Gambit: give a knight to drag the king out.'],['e8f7','Black takes. With good defence Black is better, so attack fast.']],
+'Italian Game':[['e2e4','Take the centre.'],['e7e5','Black does the same.'],['g1f3','Develop and attack e5.'],['b8c6','Defend e5.'],['f1c4','The bishop eyes f7.'],['f8c5','Black eyes f2. Next, castle.']],
+'Ruy Lopez':[['e2e4','Centre.'],['e7e5','Black holds it.'],['g1f3','Attack e5.'],['b8c6','Defend it.'],['f1b5','Pressure on the defender.'],['a7a6','Black asks the bishop. Ba4 keeps the pressure.']],
+'Sicilian Defence':[['e2e4','Centre.'],['c7c5','Black fights for d4 from the side.'],['g1f3','Prepare d4.'],['d7d6','Control e5.'],['d2d4','Open the centre.'],['c5d4','A side pawn for a centre pawn.'],['f3d4','A strong knight.'],['g8f6','Develop and hit e4.']],
+"Queen's Gambit":[['d2d4','The queen pawn.'],['d7d5','Black mirrors it.'],['c2c4','Offer a side pawn for the centre.'],['e7e6','Declined, supporting d5.'],['b1c3','More pressure.'],['g8f6','Defend and develop.']],
+"Stopping Scholar's Mate":[['e2e4','A normal start.'],['e7e5','Also normal.'],['f1c4','The bishop looks at f7.'],['b8c6','Develop.'],['d1h5','Careful: mate on f7 is threatened.'],['g7g6','Chase the queen.'],['h5f3','Mate threatened again.'],['g8f6','The knight blocks. Black is fine.']]
+};
+function lesstap(){
+  const [code,tekst]=les.zetten[les.i++],m=legal(S).find(m=>sq(m.f)+sq(m.t)===code),n=san(S,m);
+  alien(m);
+  hist.push({s:S,last,n});S=make(S,m);last=m;draw();
+  const knoppen=[['Play on from here',()=>{les=null;tik=Date.now();turn()}]];
+  if(les.i<les.zetten.length)knoppen.unshift(['Next move',lesstap]);
+  say(les.naam+', '+n+': '+tekst,knoppen);
+}
+$('ex').onclick=()=>{
+  const naam=$('mij').value||$('opn').value||"Stopping Scholar's Mate";
+  const zetten=O[naam]||BOEK.find(b=>b[0]===naam)[1].split(' ').map(c=>[c,'Book move.']);
+  reset();clearTimeout(timer);busy=false;
+  les={naam,zetten,i:0};
+  rated=false;
+  lesstap();
+};
+// een verdediging hoort bij zwart, de rest bij wit; botsen de keuzes, dan wint de laatste
+const voorZwart=n=>/Defence|Indian|Caro/.test(n);
+function kiesOpening(id,ander){
+  const n=$(id).value,a=$(ander).value;
+  if(n){
+    me=voorZwart(n)===(id==='opn');
+    if(a&&voorZwart(a)===voorZwart(n))$(ander).value='';
+  }
+  reset();
+}
+$('mij').onchange=()=>kiesOpening('mij','opn');
+$('opn').onchange=()=>kiesOpening('opn','mij');
+// begintijd en bonus per zet, in milliseconden
+const tempo=()=>$('tempo').value.split(',').map(x=>x*1000);
+$('tempo').onchange=()=>reset();
+// de partij staat stil in het menu, bij een puzzel en in de tutorial
+const elders=()=>menu||puz||tut;
+function klok(){
+  const nu=Date.now(),k=+S.w;
+  if(hist.length&&!over&&!les&&!elders()){
+    tijd[k]=Math.max(0,tijd[k]-(nu-tik));
+    if(!tijd[k]){clearTimeout(timer);busy=false;pending=null;over=S.w===me?'Your time is up. The computer wins.':'The computer is out of time. You win!';over+=eloUit(S.w===me?0:1);say(over);draw()}
+  }
+  tik=nu;
+  for(const [id,wit] of [['mk',me],['ck',!me]]){
+    const s=Math.ceil(tijd[+wit]/1000);
+    $(id).lastElementChild.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    $(id).classList.toggle('aan',!over&&!les&&hist.length>0&&S.w===wit);
+  }
+}
+function waarom(m){
+  const t=S.b[m.f].toLowerCase(),x=S.b[m.t];
+  if(check(make(S,m)))return 'It gives check.';
+  if(x)return 'It takes a '+(NAAM[x.toLowerCase()]||'pawn')+'.';
+  if(m.o)return 'Your king gets safe.';
+  if((t==='n'||t==='b')&&m.f>>3===(me?7:0))return 'Another piece joins in.';
+  if(t==='p'&&(m.t&7)>1&&(m.t&7)<6)return 'It grabs the centre.';
+  return 'It improves your position.';
+}
+const later=(f,ms=60)=>{busy=true;timer=setTimeout(()=>{busy=false;f()},ms)};
+function say(text,buttons=[],stil){
+  $('coach').textContent=text;
+  if(!stil&&!/(…|\.\.\.)$/.test(text))spreek(text);
+  if(buttons.length)$('coach').append(document.createElement('br'));
+  for(const [label,fn] of buttons){
+    const b=document.createElement('button');
+    b.textContent=label;b.onclick=fn;$('coach').append(b);
+  }
+}
+function result(){
+  if(!legal(S).length)return check(S)?(S.w===me?'Checkmate, the computer wins.'+($('zelf').checked?'':' Press Undo to try again.'):'Checkmate, you win!'):'Stalemate. Draw.';
+  const key=x=>x.b.join()+x.w+x.c+x.ep,rest=S.b.filter(p=>p&&p.toLowerCase()!=='k');
+  if(S.h>=100)return 'Draw by the 50-move rule.';
+  if(hist.filter(h=>key(h.s)===key(S)).length>=2)return 'Draw by repetition.';
+  if(!rest.length||rest.length===1&&'nb'.includes(rest[0].toLowerCase()))return 'Draw: not enough pieces to mate.';
+}
+function draw(){
+  const ms=sel>=0?legal(S).filter(m=>m.f===sel):[];
+  const king=check(S)?S.b.indexOf(S.w?'K':'k'):-1;
+  $('board').replaceChildren(...S.b.map((_,v)=>{
+    const i=me?v:63-v,p=S.b[i],e=document.createElement('button');
+    e.className=[((i>>3)+i)%2?'d':'',p?(isW(p)?'pw':'pb'):'',last&&(last.f===i||last.t===i)?'last':'',i===sel?'sel':'',ms.some(m=>m.t===i)?'dot':'',hint&&(hint.f===i||hint.t===i)?'hint':'',pre&&(pre.f===i||pre.t===i)||preVan===i?'pre':'',sleep&&sleep.geest&&sleep.i===i?'weg':'',i===king||pending&&pending.t===i?'bad':'',tut&&tut.s&&tut.s.alles&&p==='p'?'doel':''].join(' ');
+    e.textContent=p?G[p.toLowerCase()]+'\uFE0E':'';
+    e.setAttribute('aria-label',sq(i)+' '+p);
+    e.onclick=ev=>{if(!ev.detail)tap(i)};
+    e.dataset.c=(v<56?'':'abcdefgh'[i&7])+(v%8?'':8-(i>>3));
+    return e;
+  }));
+  // zonder hulp komen de oordelen pas na de partij
+  const toon=over||!$('zelf').checked;
+  $('list').textContent=hist.map((h,i)=>(i%2?'':(i/2+1)+'. ')+h.n+(toon&&h.o?OORDEEL[h.o][0]:'')).join('  ');
+  const mijn=hist.findLast(h=>h.s.w===me),o=toon&&mijn&&mijn.o||'';
+  $('oordeel').textContent=o;
+  $('oordeel').style.background=o?OORDEEL[o][1]:'';
+  buit();
+  tekenPijlen();
+  toonElo();
+}
+// eigen Elo: alleen partijen die van begin tot eind zonder hulp zijn, tellen
+// Glicko: onzeker is hoe weinig we nog van je niveau weten; hoe hoger, hoe groter de stappen
+let mijnElo=300,onzeker=200;
+try{mijnElo=+localStorage.getItem('elo')||300;onzeker=+localStorage.getItem('eloOnzeker')||200}catch{}
+function glicko(score){
+  const bot=tegen()[3]>0?tegen()[3]:3200,q=Math.log(10)/400,g=1/Math.sqrt(1+3*(q*50/Math.PI)**2);
+  const verwacht=1/(1+10**(g*(bot-mijnElo)/400)),som=1/onzeker**2+(q*g)**2*verwacht*(1-verwacht);
+  // niet onder 100, zodat een verrassende winst altijd veel blijft opleveren
+  return {d:q/som*g*(score-verwacht),onzeker:Math.max(100,Math.sqrt(1/som))};
+}
+const loopt=()=>rated&&!over&&hist.some(h=>h.s.w===me);
+const teken=d=>d>0?'+'+d:d<0?'−'+-d:'0';
+function eloDelta(score){
+  // Glicko vlakt af bij grote verschillen; vanaf 400 verschil komt er per 100 Elo 10 bij (remise de helft)
+  const bonus=Math.max(0,(tegen()[3]>0?tegen()[3]:3200)-mijnElo-400)*.1;
+  let d=Math.round(glicko(score).d+(score===1?bonus:score?bonus/2:0));
+  if(score===1)d=Math.max(1,d);
+  if(score===0)d=Math.min(-1,d);
+  return Math.max(1-mijnElo,d);
+}
+function eloUit(score){
+  if(!rated)return '';
+  const d=eloDelta(score);
+  onzeker=glicko(score).onzeker;
+  rated=false;
+  mijnElo+=d;
+  try{localStorage.setItem('elo',mijnElo);localStorage.setItem('eloOnzeker',onzeker)}catch{}
+  return ' You are now '+mijnElo+' Elo ('+teken(d)+').';
+}
+function toonElo(){
+  const vast=loopt();
+  $('mijnElo').textContent=$('zelf').checked?' ('+mijnElo+')':'';
+  // tijdens een partij die telt, liggen de instellingen vast
+  for(const id of ['lv','tempo','mij','opn','cb','ex','pz'])$(id).disabled=vast;
+  $('titel').textContent=menu?'Zetje':puz?'Puzzles':tut?'Tutorial':$('zelf').checked?'Ranked':'Training';
+  $('m2t').textContent='No help, and every game counts. Your Elo is '+mijnElo+'.';
+  $('m3t').textContent='10,000 puzzles that match your level. Your puzzle rating is '+pzElo+'.';
+  $('nb').hidden=vast;
+  $('op').hidden=!vast;
+}
+function wachtTekst(){
+  let t=check(S)?"You're in check.":'Your move.';
+  if(rated&&!loopt())t+=' This game counts. Win '+teken(eloDelta(1))+', draw '+teken(eloDelta(.5))+', loss '+teken(eloDelta(0))+' Elo.';
+  $('coach').textContent=t;
+}
+$('op').onclick=()=>say('Resign this game? You will lose '+-eloDelta(0)+' Elo.',[
+  ['Yes, resign',()=>{
+    if(!loopt())return;
+    clearTimeout(timer);busy=false;
+    over='You resigned.'+eloUit(0);
+    say(over);draw();
+  }],
+  ['Keep playing',()=>{if(S.w===me)wachtTekst();else $('coach').textContent=tegen()[0]+' is thinking…'}]
+],true);
+// pijlen horen bij een stelling: na een zet zijn ze weg
+function pijlLijst(){
+  if(pijlS!==S){pijlS=S;pijlen=[]}
+  return pijlen;
+}
+function wisselPijl(f,t){
+  const l=pijlLijst(),k=l.findIndex(p=>p.f===f&&p.t===t);
+  if(k<0)l.push({f,t});else l.splice(k,1);
+}
+function tekenPijlen(extra){
+  const mid=i=>{const v=me?i:63-i;return [(v&7)+.5,(v>>3)+.5]};
+  $('pijlen').innerHTML=[...pijlLijst(),...(extra?[extra]:[])].map(({f,t})=>{
+    const a=mid(f),b=mid(t);
+    if(f===t)return `<g><circle cx="${a[0]}" cy="${a[1]}" r=".44" stroke-width=".08"/></g>`;
+    const dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);
+    // een paardsprong krijgt een hoek
+    const hoek=dx*dy===2?(dx>dy?[b[0],a[1]]:[a[0],b[1]]):null;
+    const richting=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[0]-p[0])/l,(q[1]-p[1])/l]};
+    const u=richting(hoek||a,b),v=richting(a,hoek||b),punt=(p,r,x,y=0)=>[p[0]+r[0]*x-r[1]*y,p[1]+r[1]*x+r[0]*y].map(n=>n.toFixed(3)).join();
+    return `<g><polyline points="${[punt(a,v,.3),...(hoek?[hoek.join()]:[]),punt(b,u,-.28)].join(' ')}" stroke-width=".17"/><polygon points="${punt(b,u,.12)} ${punt(b,u,-.3,.25)} ${punt(b,u,-.3,-.25)}" stroke="none"/></g>`;
+  }).join('');
+}
+// gepakte stukken per speler en het verschil in punten op het bord
+function buit(){
+  const stand=[...hist.map(h=>h.s),S],pak=[[],[]],punt={p:1,n:3,b:3,r:5,q:9,k:0},tel=(b,p)=>b.filter(x=>x===p).length;
+  hist.forEach((h,i)=>{
+    for(const t of 'pnbrq'){
+      const p=h.s.w?t:t.toUpperCase();
+      if(tel(stand[i].b,p)>tel(stand[i+1].b,p))pak[+h.s.w].push(t);
+    }
+  });
+  const saldo=S.b.reduce((v,p)=>p?v+(isW(p)?1:-1)*punt[p.toLowerCase()]:v,0);
+  for(const [id,wit] of [['buitJij',me],['buitHij',!me]]){
+    const deel=[],plus=wit?saldo:-saldo,lijst=pak[+wit].sort((x,y)=>'pnbrq'.indexOf(x)-'pnbrq'.indexOf(y));
+    if(lijst.length){
+      const v=document.createElement('span');
+      v.className='vak '+(wit?'pb':'pw');
+      for(const t of new Set(lijst)){
+        const groep=document.createElement('span');
+        groep.textContent=(G[t]+'\uFE0E').repeat(lijst.filter(x=>x===t).length);
+        v.append(groep);
+      }
+      v.setAttribute('role','img');
+      v.setAttribute('aria-label','Captured: '+lijst.map(t=>NAAM[t]||'pawn').join(', '));
+      deel.push(v);
+    }
+    if(plus>0)deel.push('+'+plus);
+    $(id).replaceChildren(...deel);
+  }
+}
+function turn(){
+  if(menu)return draw();
+  over=result();
+  if(over)over+=eloUit(legal(S).length||!check(S)?.5:S.w===me?0:1);
+  const vooraf=!over&&S.w===me&&pre&&legal(S).find(m=>m.f===pre.f&&m.t===pre.t);
+  if(over||S.w===me){
+    preSel=!over&&preVan>=0;
+    if(preSel)sel=preVan;
+    pre=null;preVan=-1;
+  }
+  draw();
+  if(over)return say(over);
+  if(vooraf)return later(()=>play(vooraf),250);
+  if(S.w===me){
+    if(!$('zelf').checked)return coach();
+    return wachtTekst();
+  }
+  say(juich?'👽 ALIEN GAMBIT! MY GAMBIT! MY LEGACY! MY PRECIOUSSS…':tegen()[0]+' is thinking…');
+  juich=false;
+  later(async()=>{
+    const [,d,n,elo]=tegen(),hier=S;
+    // onder 500 Elo kennen ze geen theorie, tenzij je zelf een opening koos
+    const bk=(!(elo<500)||$('mij').value||$('opn').value)&&boek($('stem').value==='w'?'w':0,true);
+    if(bk)return play(bk.m);
+    if(d)return play(best(S,d,n)[0]);
+    const m=await tegenzet(S,elo);
+    if(S===hier&&!over&&!les&&!elders())play(m||best(S,3,5)[0]);
+  },Math.min(tijd[+S.w]/20,1500+Math.random()*3500));
+}
+const STIJL={
+  w:{bonus:f=>f.chk*35+f.dreig*30+f.cap*20,tip:''},
+  g:{bonus:f=>f.chk*30+f.cap*25+f.dreig*20,tip:''},
+  h:{bonus:f=>f.chk*35+f.dreig*30+f.cap*15,tip:'Keep the pressure on.'},
+  m:{bonus:f=>f.roq*30+f.dev*20+(f.chk||f.cap?0:10),tip:''},
+  c:{bonus:f=>f.roq*20+f.dev*20+(f.chk||f.cap?0:15)},
+  f:{bonus:f=>f.mid*30+f.dev*30+f.roq*25},
+  k:{bonus:f=>f.dreig*30+f.chk*25+f.mid*20},
+  t:{bonus:f=>f.chk*40+f.cap*30+f.dreig*30},
+  b:{bonus:f=>f.cap*30+f.roq*20+f.dev*15},
+  r:{bonus:f=>f.roq*30+(f.chk||f.cap||f.dreig?0:30)},
+  p:{bonus:f=>f.dreig*40+f.chk*30+f.cap*15},
+  a:{bonus:f=>f.dev*35+f.dreig*20+f.roq*20}
+};
+const PERSOON={
+  // open: eerst de opening met wit (bij iedereen anders), dan tegen e4 en tegen d4
+  w:{open:['Alien Gambit','Scandinavian Defence','Dutch Defence'],rate:1.25,pitch:2},
+  g:{open:['Italian Game','Caro-Kann',"King's Indian"],rate:1,pitch:.6},
+  h:{open:['Réti Opening','Sicilian Defence','Dutch Defence'],rate:1.7,pitch:1.15},
+  m:{open:['London System','French Defence','Slav Defence'],rate:.8,pitch:1.8},
+  // echte spelers: de stem is een gewone apparaatstem
+  c:{open:['Catalan','Sicilian Defence','Nimzo-Indian'],rate:.95,pitch:.95},
+  f:{open:['Ruy Lopez','Sicilian Defence','Grünfeld Defence'],rate:1.1,pitch:.8},
+  k:{open:['Scotch Game','Sicilian Defence',"King's Indian"],rate:1.2,pitch:.7},
+  t:{open:["King's Gambit",'Pirc Defence','Nimzo-Indian'],rate:.9,pitch:.75},
+  b:{open:["Queen's Gambit",'Petrov Defence','Slav Defence'],rate:.85,pitch:1},
+  r:{open:['English Opening','Caro-Kann','Nimzo-Indian'],rate:.8,pitch:1.1},
+  p:{open:['Vienna Game','Sicilian Defence','Slav Defence'],rate:1.1,pitch:1.3},
+  a:{open:['Four Knights Game','Petrov Defence','Grünfeld Defence'],rate:1.4,pitch:1}
+};
+const kies=a=>a[Math.random()*a.length|0];
+// naam, denkdiepte, slordigheid, geschatte Elo
+// gemeten met 40 onderlinge partijen per paar en 60 partijen van Inkwell tegen Stockfish op vaste Elo
+const TEGEN=[
+  ['🥚 Wobble the Egg',1,1330,1],
+  ['🐛 Noodle the Worm',1,950,100],
+  ['🐟 Blub the Fish',1,760,200],
+  ['🐑 Woolly Wanda',1,550,300],
+  ['🦔 Prickle',1,380,400],
+  ['🐌 Dozy the Snail',1,250,500],
+  ['🥔 Spud the Potato',1,130,600],
+  ['🦆 Puddle the Duck',2,250,750],
+  ['🧦 Aunt Argyle',2,100,950],
+  ['🤖 Rusty Bolt',3,150,1250],
+  ['🦉 Judge Hoot',3,60,1425],
+  ['🐙 Inkwell',3,5,1600],
+  // diepte 0: speelt met Stockfish
+  ['🧙 Moss Witch Morwen',0,0,1800],
+  ['🐉 Cinder',0,0,2000],
+  ['🗿 Old Granite',0,0,2200],
+  ['🦅 Gale the Falcon',0,0,2400],
+  ['🧊 Professor Frost',0,0,2600],
+  ['🦂 Vesper',0,0,2800],
+  ['🦁 Queen Zora',0,0,3000],
+  ['🌌 Midnight',0,0,'full strength']
+];
+TEGEN.forEach((t,i)=>$('lv').add(new Option(t[0]+' ('+t[3]+(t[3]>0?' Elo)':')'),i)));
+$('lv').value=9;
+const tegen=()=>TEGEN[$('lv').value];
+function toonTegen(){$('wie').textContent=tegen()[0]+' ('+tegen()[3]+')'}
+$('lv').onchange=()=>{
+  toonTegen();
+  if(rated&&!over){if(S.w===me)wachtTekst();else $('coach').textContent=tegen()[0]+' is thinking…'}
+};
+toonTegen();
+const BOEK=[
+  ['Italian Game','e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1'],
+  ['Ruy Lopez','e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7'],
+  ['Sicilian Defence','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6'],
+  ['French Defence','e2e4 e7e6 d2d4 d7d5 b1c3 g8f6'],
+  ['Caro-Kann','e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4'],
+  ["Queen's Gambit",'d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7'],
+  ["King's Indian",'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6'],
+  ['London System','d2d4 d7d5 c1f4 g8f6 e2e3 c7c5 c2c3 b8c6'],
+  ['Scotch Game','e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6'],
+  ['Four Knights Game','e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4'],
+  ['Vienna Game','e2e4 e7e5 b1c3 g8f6 f2f4 d7d5'],
+  ["King's Gambit",'e2e4 e7e5 f2f4 e5f4 g1f3 g7g5'],
+  ['Petrov Defence','e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4 d2d4 d6d5'],
+  ['Scandinavian Defence','e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6'],
+  ['Pirc Defence','e2e4 d7d6 d2d4 g8f6 b1c3 g7g6'],
+  ['Slav Defence','d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4'],
+  ['Nimzo-Indian','d2d4 g8f6 c2c4 e7e6 b1c3 f8b4'],
+  ['Grünfeld Defence','d2d4 g8f6 c2c4 g7g6 b1c3 d7d5'],
+  ['Dutch Defence','d2d4 f7f5 g2g3 g8f6 f1g2 e7e6'],
+  ['Catalan','d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7'],
+  ['English Opening','c2c4 e7e5 b1c3 g8f6 g1f3 b8c6'],
+  ['Réti Opening','g1f3 d7d5 c2c4 e7e6 g2g3 g8f6'],
+  ['Alien Gambit','e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 g8f6 e4g5 h7h6 g5f7 e8f7 g1f3']
+];
+// bij Any opening kiest de computer per stelling de zet die hij het minst vaak speelde
+let plan=null,boekTel={};
+try{boekTel=JSON.parse(localStorage.getItem('openingen'))||{}}catch{}
+function kiesPlan(past,zet){
+  const sleutel=x=>x[1].split(' ').slice(0,zet.length+1).join(' '),tel=x=>boekTel[sleutel(x)]||0;
+  const min=Math.min(...past.map(tel)),p=past.find(x=>x[0]===plan)||kies(past.filter(x=>tel(x)===min));
+  plan=p[0];
+  boekTel[sleutel(p)]=tel(p)+1;
+  try{localStorage.setItem('openingen',JSON.stringify(boekTel))}catch{}
+  return p;
+}
+for(const [n] of BOEK)for(const id of ['mij','opn'])$(id).add(new Option(n,n));
+function boek(k,zelf){
+  const code=m=>sq(m.f)+sq(m.t),zet=hist.length?[...hist.slice(1).map(h=>h.last),last].map(code):[];
+  // eerst de eigen keuze, daarna meewerken aan die van de ander
+  const keuzes=[$('mij').value,$('opn').value];
+  if(zelf)keuzes.reverse();
+  const past=BOEK.filter(([n,z])=>{if(n==='Alien Gambit'&&!keuzes.includes(n)&&!(me&&k==='w'))return false;if(n==='Alien Gambit'&&!me&&S.w===me&&zet.length>8)return false;const a=z.split(' ');return a.length>zet.length&&zet.every((x,i)=>x===a[i])});
+  if(!past.length)return;
+  const voorkeur=past.find(p=>p[0]===keuzes[0])||past.find(p=>p[0]===keuzes[1])||k&&(!zelf||zet.length>1)&&[].concat(PERSOON[k].open).sort((x,y)=>me?0:voorZwart(y)-voorZwart(x)).map(o=>past.find(p=>p[0]===o)).find(Boolean);
+  const [naam,z]=voorkeur||(zelf?kiesPlan(past,zet):past[0]);
+  return {naam,m:legal(S).find(m=>code(m)===z.split(' ')[zet.length])};
+}
+const WOORD={N:'knight',B:'bishop',R:'rook',Q:'queen',K:'king'};
+function stemVan(k){
+  const nep=/albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|fred|good news|jester|organ|superstar|trinoids|whisper|zarvox|ralph|junior|kathy|eddy|flo\b|grand|reed|rocko|sandy|shelley/i;
+  const rang=v=>/natural|neural|premium|enhanced|siri/i.test(v.name)?2:/google|samantha|daniel|karen|moira/i.test(v.name)?1:0;
+  const vrij=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')&&!nep.test(v.name)).sort((a,b)=>rang(b)-rang(a)),alle=[...vrij],uit={};
+  for(const [c,land] of [['g','US'],['m','GB'],['h','US'],['w','AU'],...'cfktbrpa'].map(x=>[x[0],x[1]||''])){
+    const v=vrij.find(v=>rang(v)&&v.lang.endsWith(land))||vrij.find(rang)||vrij.find(v=>v.lang.endsWith(land))||vrij[0];
+    if(v)vrij.splice(vrij.indexOf(v),1);
+    // zijn de stemmen op, dan opnieuw rondgaan: hoogte en snelheid verschillen nog wel
+    uit[c]=v||alle[Object.keys(uit).length%alle.length];
+  }
+  return uit[k];
+}
+let juich=false,roept=0,ac,bron;
+try{localStorage.removeItem('alienclip')}catch{}
+function stopClip(){clearTimeout(miauwT);if(bron){bron.stop();bron=null}}
+// eigen miauw: een zaagtand door twee filters die open en weer dicht gaan (mi-auw)
+let miauwT,miauwOp=0;
+function miauw(){
+  if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
+  try{
+    ac||=new AudioContext();
+    ac.resume();
+    const t=ac.currentTime+.02,h=.9+Math.random()*.25,d=.6+Math.random()*.15,o=ac.createOscillator(),tril=ac.createOscillator(),diep=ac.createGain(),g=ac.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(480*h,t);
+    o.frequency.linearRampToValueAtTime(760*h,t+d*.3);
+    o.frequency.linearRampToValueAtTime(690*h,t+d*.6);
+    o.frequency.exponentialRampToValueAtTime(390*h,t+d);
+    tril.frequency.value=7;diep.gain.value=10;
+    tril.connect(diep);diep.connect(o.frequency);
+    for(const [van,top,tot,sterk] of [[500,1100,600,1],[2300,1900,1000,.5]]){
+      const f=ac.createBiquadFilter(),s=ac.createGain();
+      f.type='bandpass';f.Q.value=5;s.gain.value=sterk;
+      f.frequency.setValueAtTime(van,t);
+      f.frequency.linearRampToValueAtTime(top,t+d*.45);
+      f.frequency.linearRampToValueAtTime(tot,t+d);
+      o.connect(f);f.connect(s);s.connect(g);
+    }
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(.35,t+d*.25);
+    g.gain.linearRampToValueAtTime(.25,t+d*.65);
+    g.gain.linearRampToValueAtTime(0,t+d);
+    g.connect(ac.destination);
+    for(const x of [o,tril]){x.start(t);x.stop(t+d+.05)}
+  }catch{}
+}
+// eigen ruimtedeuntje: een zwevende toon onder de uitroep
+function deuntje(){
+  try{
+    stopClip();
+    ac||=new AudioContext();
+    ac.resume();
+    const t=ac.currentTime,o=ac.createOscillator(),tril=ac.createOscillator(),diep=ac.createGain(),g=ac.createGain();
+    o.frequency.setValueAtTime(220,t);
+    [330,415,370,554,494,311,466,659,880].forEach((n,i)=>o.frequency.setTargetAtTime(n,t+i*.45,.07));
+    tril.frequency.value=6;diep.gain.value=12;
+    tril.connect(diep);diep.connect(o.frequency);
+    g.gain.setValueAtTime(.12,t);g.gain.setTargetAtTime(0,t+4.3,.25);
+    o.connect(g);g.connect(ac.destination);
+    for(const x of [o,tril]){x.start(t);x.stop(t+6)}
+    bron={stop(){g.disconnect()}};
+  }catch{}
+}
+
+function alien(m){
+  const b=S.b;
+  // paard g5xf7 met pionnen op c6 en h6 en een paard op f6: de Alien Gambit
+  if(sq(m.f)+sq(m.t)!=='g5f7'||b[m.f]!=='N'||b[13]!=='p'||b[18]!=='p'||b[21]!=='n'||b[23]!=='p')return false;
+  if($('stem').value!=='off')deuntje();
+  if(window.speechSynthesis&&$('stem').value!=='off'){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance('Alien Gambit! My gambit! My legacy! My precious!'),v=stemVan('w');
+    u.lang='en-US';u.rate=1.05;u.pitch=2;
+    if(v)u.voice=v;
+    roept=Date.now()+9000;
+    u.onend=u.onerror=()=>{roept=0};
+    speechSynthesis.speak(u);
+  }
+  return true;
+}
+function spreek(t){
+  if(!window.speechSynthesis||$('stem').value==='off')return;
+  if(Date.now()>roept)speechSynthesis.cancel();
+  const hardop=t.replace(/O-O-O/g,'castles long').replace(/O-O/g,'castles short')
+    .replace(/\b([NBRQK])[a-h]?[1-8]?(x?)([a-h][1-8])/g,(_,p,x,v)=>WOORD[p]+(x?' takes ':' to ')+v).replace(/[+#]|\(yellow squares\)/g,'');
+  const u=new SpeechSynthesisUtterance(hardop),k=$('stem').value,p=PERSOON[k];
+  const stem=stemVan(k);
+  u.lang='en-US';u.rate=p.rate||1;u.pitch=p.pitch||1;
+  if(stem)u.voice=stem;
+  clearTimeout(miauwT);
+  // Pepper miauwt eerst, maar niet twee keer kort na elkaar
+  if(k!=='m'||Date.now()-miauwOp<2500)return speechSynthesis.speak(u);
+  miauwOp=Date.now();
+  miauw();
+  miauwT=setTimeout(()=>speechSynthesis.speak(u),750);
+}
+function kennis(b){
+  const P=[{},{}],lopers=[0,0];
+  b.forEach((p,i)=>{if(p==='p'||p==='P')(P[+(p==='P')][i&7]||=[]).push(i>>3)});
+  let v=0;
+  b.forEach((p,i)=>{
+    if(!p)return;
+    const k=+isW(p),t=p.toLowerCase(),f=i&7,r=i>>3;
+    let x=0;
+    if(t==='b'&&++lopers[k]===2)x=30;
+    else if(t==='r'&&!P[k][f])x=P[1-k][f]?12:25;
+    else if(t==='p'){
+      if(P[k][f].length>1)x=-10;
+      if(![f-1,f,f+1].some(g=>(P[1-k][g]||[]).some(e=>k?e<r:e>r)))x+=(k?7-r:r)*10;
+    }
+    v+=k?x:-x;
+  });
+  return v;
+}
+function feit(m){
+  const t=S.b[m.f].toLowerCase(),n=make(S,m);
+  return {chk:check(n),cap:!!S.b[m.t],roq:!!m.o,dev:(t==='n'||t==='b')&&m.f>>3===(me?7:0),mid:t==='p'&&(m.t&7)>1&&(m.t&7)<6,
+    dreig:gen({...n,w:S.w}).some(x=>x.f===m.t&&n.b[x.t]&&'nbrq'.includes(n.b[x.t].toLowerCase()))};
+}
+const uci=m=>sq(m.f)+sq(m.t)+(m.p||''),zoekZet=(s,u)=>legal(s).find(m=>uci(m)===u);
+function fen(s){
+  const rijen=[];
+  for(let r=0;r<8;r++)rijen.push(s.b.slice(r*8,r*8+8).map(p=>p||'.').join('').replace(/\.+/g,x=>x.length));
+  return rijen.join('/')+(s.w?' w ':' b ')+(s.c||'-')+' '+(s.ep<0?'-':sq(s.ep))+' '+s.h+' 1';
+}
+function leesFen(f){
+  const [b,w,c,e]=f.split(' ');
+  return {b:[...b.replace(/\//g,'').replace(/\d/g,d=>'.'.repeat(d))].map(x=>x==='.'?'':x),w:w==='w',c:c==='-'?'':c,ep:e==='-'?-1:'abcdefgh'.indexOf(e[0])+(8-e[1])*8,h:0};
+}
+// Stockfish draait als los programma in een worker; lukt dat niet, dan rekent het spel zelf
+const SF={klaar:false,w:null,rij:Promise.resolve()},gezien=new Map();
+let puz=null,vraag=null;
+function sfMotor(ok){
+  $('motor').textContent=ok?'Stockfish 19 is running.':'Stockfish could not start here. The built-in engine is used instead.';
+  TEGEN.forEach((t,i)=>{if(!t[1])$('lv').options[i].disabled=!ok});
+  if(!ok&&!tegen()[1]){$('lv').value=11;toonTegen()}
+}
+async function sfStart(){
+  const adres=n=>new URL('engine/stockfish-19-lite-single'+n,document.baseURI).href;
+  const haal=async(n,type)=>{
+    // in het losse bestand zit de engine in de pagina zelf
+    // de worker krijgt de wasm mee in zijn eigen code, want vanaf schijf mag hij niets ophalen
+    if(window.INGEBOUWD)return n==='.js'?URL.createObjectURL(new Blob(['{const w=Uint8Array.from(atob("'+window.INGEBOUWD['.wasm']+'"),c=>c.charCodeAt(0));self.fetch=async()=>new Response(w.slice(),{headers:{"content-type":"application/wasm"}})}\n',atob(window.INGEBOUWD['.js'])],{type})):'stockfish.wasm';
+    const r=await fetch(adres(n));
+    if(!r.ok)throw new Error(n);
+    return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}));
+  };
+  const probeer=(js,wasm)=>new Promise((ok,nee)=>{
+    const w=new Worker(js+'#'+encodeURIComponent(wasm)),stop=()=>{clearTimeout(t);w.terminate();nee()},t=setTimeout(stop,8000);
+    w.onerror=stop;
+    w.onmessage=e=>{if(/uciok/.test(e.data)){clearTimeout(t);ok(w)}};
+    w.postMessage('uci');
+  });
+  const wasm=()=>haal('.wasm','application/wasm');
+  for(const poging of [async()=>{if(window.INGEBOUWD)throw 0;return probeer(adres('.js'),await wasm())},async()=>probeer(await haal('.js','text/javascript'),await wasm()),()=>probeer(adres('.js'),adres('.wasm'))]){
+    try{SF.w=await poging();SF.klaar=true;return true}catch{}
+  }
+  return false;
+}
+SF.start=sfStart().then(sfMotor);
+function sfVraag(s,opties,go){
+  return SF.rij=SF.rij.then(()=>new Promise(klaar=>{
+    if(!SF.klaar)return klaar(null);
+    const lijnen=[],t=setTimeout(()=>{SF.klaar=false;SF.w.terminate();sfMotor(false);klaar(null)},12000);
+    SF.w.onmessage=e=>{
+      for(const r of String(e.data).split('\n')){
+        const i=!/bound/.test(r)&&/ multipv (\d+) .*?score (cp|mate) (-?\d+) .*? pv (\S+)/.exec(r);
+        if(i)lijnen[i[1]-1]={u:i[4],cp:i[2]==='cp'?+i[3]:(i[3]>0?1:-1)*(10000-Math.abs(i[3]))};
+        if(r.startsWith('bestmove')){clearTimeout(t);klaar({best:r.split(' ')[1],lijnen:lijnen.filter(Boolean).sort((a,b)=>b.cp-a.cp)})}
+      }
+    };
+    for(const o of opties)SF.w.postMessage('setoption name '+o);
+    SF.w.postMessage('position fen '+fen(s));
+    SF.w.postMessage('go '+go);
+  }));
+}
+// beste vijf zetten met score voor wie aan zet is; null als Stockfish er niet is
+function analyse(s){
+  if(!legal(s).length)return Promise.resolve([]);
+  if(!SF.klaar)return Promise.resolve(null);
+  const k=fen(s);
+  if(!gezien.has(k)){
+    if(gezien.size>60)gezien.delete(gezien.keys().next().value);
+    gezien.set(k,sfVraag(s,['UCI_LimitStrength value false','MultiPV value 5'],'movetime 300').then(r=>r&&r.lijnen.length?r.lijnen:null));
+  }
+  return gezien.get(k);
+}
+async function tegenzet(s,elo){
+  await SF.start;
+  const r=await sfVraag(s,elo>0?['UCI_LimitStrength value true','UCI_Elo value '+elo,'MultiPV value 1']:['UCI_LimitStrength value false','MultiPV value 1'],'movetime '+Math.round(Math.min(elo>0?400:1000,Math.max(50,tijd[+s.w]/20))));
+  return r&&zoekZet(s,r.best);
+}
+// puzzels: de speler zet eerst, daarna om en om
+let PZ=null,pzElo=900,pzGedaan=[];
+try{const d=JSON.parse(localStorage.getItem('puzzels'));if(d&&d.elo){pzElo=d.elo;pzGedaan=d.gedaan||[]}}catch{}
+function laadPuzzels(){
+  if(!PZ&&window.PUZZELS)PZ=window.PUZZELS.split('\n').map(r=>r.split(';'));
+  return PZ?Promise.resolve():new Promise((ok,nee)=>{
+    const s=document.createElement('script');
+    s.src='puzzles.js';
+    s.onerror=()=>{s.remove();nee()};
+    s.onload=()=>{PZ=window.PUZZELS.split('\n').map(r=>r.split(';'));ok()};
+    document.head.append(s);
+  });
+}
+function pzSay(tekst,knoppen){
+  say(tekst,[...knoppen,['Back to game',puzzelUit]]);
+  const d=document.createElement('div');
+  d.className='pzinfo';
+  d.textContent='Puzzle '+puz.elo+', your puzzle rating '+pzElo;
+  $('coach').prepend(d);
+}
+async function puzzel(){
+  try{await laadPuzzels()}catch{return say('The puzzles did not load. Check your connection and press Puzzles again.')}
+  clearTimeout(timer);busy=false;
+  const bewaar=puz?puz.bewaar:{S,me,hist,last,tijd};
+  let ruimte=60,keus=[];
+  while(!keus.length){keus=PZ.filter(p=>Math.abs(p[3]-pzElo)<=ruimte&&!pzGedaan.includes(p[4]));ruimte*=2}
+  const [f,zetten,thema,elo,id]=kies(keus);
+  stopClip();stopSleep();
+  S=leesFen(f);me=S.w;hist=[];last=hint=pre=over=les=null;sel=preVan=-1;
+  puz={bewaar,zetten:zetten.split(' '),i:0,thema:thema.replace(/([A-Z0-9])/g,' $1').toLowerCase(),elo:+elo,id};
+  document.querySelector('main').classList.add('puzzel');
+  draw();
+  pzSay((S.w?'White':'Black')+' to move. Find the best move.',[['Show solution',puzzelToon]]);
+}
+function puzzelUit(){
+  const b=puz.bewaar;
+  clearTimeout(timer);busy=false;puz=null;
+  ({S,me,hist,last,tijd}=b);
+  hint=pre=over=null;sel=preVan=-1;tik=Date.now();
+  document.querySelector('main').classList.remove('puzzel');
+  turn();
+}
+function pzScore(goed){
+  if(puz.klaar)return;
+  puz.klaar=true;
+  if(!goed||!puz.hulp)pzElo=Math.max(400,Math.round(pzElo+32*((goed?1:0)-1/(1+10**((puz.elo-pzElo)/400)))));
+  pzGedaan=[...pzGedaan,puz.id].slice(-500);
+  try{localStorage.setItem('puzzels',JSON.stringify({elo:pzElo,gedaan:pzGedaan}))}catch{}
+}
+function pzDoe(m){
+  hist.push({s:S,last,n:san(S,m)});
+  S=make(S,m);last=m;sel=preVan=-1;hint=pre=null;puz.i++;
+  draw();
+}
+function puzzelZet(m){
+  if(puz.toon)return draw();
+  const n=make(S,m),mat=check(n)&&!legal(n).length;
+  if(uci(m)!==puz.zetten[puz.i]&&!mat){
+    pzScore(false);
+    sel=-1;hint=null;draw();
+    return pzSay(san(S,m)+' is not it. Try again.',[['Show solution',puzzelToon]]);
+  }
+  pzDoe(m);
+  if(mat||puz.i>=puz.zetten.length){
+    pzScore(true);
+    return pzSay('Solved! Theme: '+puz.thema+'.',[['Next puzzle',puzzel]]);
+  }
+  pzSay('Good. Keep going…',[]);
+  const p=puz;
+  later(()=>{
+    if(puz!==p)return;
+    pzDoe(zoekZet(S,p.zetten[p.i]));
+    pzSay('Your move.',[['Show solution',puzzelToon]]);
+  },600);
+}
+function puzzelToon(){
+  const p=puz;
+  if(p.toon)return;
+  pzScore(false);
+  p.toon=true;
+  pzSay('Here is the solution…',[]);
+  const stap=()=>{
+    if(puz!==p)return;
+    if(p.i>=p.zetten.length)return pzSay('That was the solution. Theme: '+p.thema+'.',[['Next puzzle',puzzel]]);
+    pzDoe(zoekZet(S,p.zetten[p.i]));
+    later(stap,900);
+  };
+  later(stap,400);
+}
+function puzzelHint(){
+  if(S.w!==me||puz.toon)return;
+  const m=zoekZet(S,puz.zetten[puz.i]);
+  // eerst alleen het stuk, bij nog een keer ook het veld
+  hint=hint?m:{f:m.f,t:m.f};
+  puz.hulp=true;
+  draw();
+}
+$('pz').onclick=puzzel;
+function coach(){
+  const k=$('stem').value==='off'?'g':$('stem').value,stijl=STIJL[k];
+  say('Thinking...');
+  later(async()=>{
+    klok();if(over)return;
+    const hier=S,bk=boek(k),sf=bk?null:await analyse(S);
+    if(S!==hier||over||les||elders()||vraag===S||$('zelf').checked)return;
+    const punt=([v,m])=>v+stijl.bonus(feit(m)),kiesUit=a=>a.filter(x=>x[0]>=a[0][0]-40).sort((x,y)=>punt(y)-punt(x))[0][1];
+    if(bk)hint=bk.m;
+    else if(sf)hint=sf[0].cp>9000?zoekZet(S,sf[0].u):kiesUit(sf.map(l=>[l.cp,zoekZet(S,l.u)]));
+    else{
+      const a=[];let top=-1e9;
+      for(const m of sort(S,legal(S))){const v=-neg(make(S,m),2,-1e9,50-top,1);a.push([v,m]);if(v>top)top=v}
+      hint=kiesUit(a.sort((x,y)=>y[0]-x[0]));
+      tik=Date.now();
+    }
+    draw();
+    say(san(S,hint));
+  });
+}
+// oordeel over jouw zet: teken in de zettenlijst en kleur
+const OORDEEL={Brilliant:['!!','#117a6d'],Great:['!','#2f69b3'],Tricky:['!?','#7a4cc2'],Excellent:['','#2f7a3f'],Good:['','#577a2c'],Mistake:['?','#a85d0f'],Blunder:['??','#b8322a']};
+// voor en na zijn de analyses van Stockfish, zonder die twee rekent het spel zelf
+function oordeel(s,m,theorie,isAlien,voor,na){
+  const grens=v=>Math.max(-1200,Math.min(1200,v)),waarde=p=>p?V[p.toLowerCase()]:0;
+  const n=make(s,m),antwoord=legal(n);
+  if(isAlien)return 'Tricky';
+  if(!antwoord.length&&check(n))return 'Great';
+  const sf=voor&&na;
+  let v,ander=-1e9;
+  if(sf){
+    for(const l of voor)if(l.u===uci(m))v=l.cp;else ander=Math.max(ander,l.cp);
+    v=grens(v??(na.length?-na[0].cp:0));
+  }else{
+    v=grens(-neg(n,2,-1e9,1e9,1));
+    for(const x of sort(s,legal(s))){
+      if(x.f===m.f&&x.t===m.t&&x.p===m.p)continue;
+      ander=Math.max(ander,-neg(make(s,x),2,-1e9,-ander,1));
+    }
+  }
+  const enige=ander===-1e9;
+  ander=grens(ander);
+  const top=enige?v:Math.max(v,ander);
+  let mis=top-v;
+  // offer: het gezette stuk kan geslagen worden en dat kost materiaal
+  const stuk=waarde(n.b[m.t]),winst=waarde(s.b[m.t]);
+  const offer=antwoord.some(r=>{
+    if(r.t!==m.t)return false;
+    const gedekt=legal(make(n,r)).some(x=>x.t===m.t);
+    return stuk-winst-(gedekt?waarde(n.b[r.f]):0)>=200;
+  });
+  if(offer&&top>-100&&ander<700&&(sf?mis<=30:-neg(n,5,-(top+1),-(top-30),1)>=top-29))return 'Brilliant';
+  if(!enige&&!winst&&!mis&&v-ander>=150&&ander<700)return 'Great';
+  if(offer&&mis<=120)return 'Tricky';
+  if(mis<=60&&antwoord.length>3&&!check(n)){
+    // valstrik: de tegenstander heeft maar een goed antwoord
+    let a=-1e9,b=-1e9,beste;
+    if(sf){a=grens(na[0].cp);b=na[1]?grens(na[1].cp):a;beste=zoekZet(n,na[0].u)}
+    else for(const r of sort(n,antwoord)){
+      const q=-neg(make(n,r),1,-1e9,-b,1);
+      if(q>a){b=a;a=q;beste=r}else if(q>b)b=q;
+    }
+    if(a-b>=200&&!n.b[beste.t])return 'Tricky';
+  }
+  if(mis<=25)return 'Excellent';
+  if(mis<=(sf?80:100)||theorie||v>=700)return 'Good';
+  return mis<=(sf?200:250)||top<=-700?'Mistake':'Blunder';
+}
+function beoordeel(h,m,isAlien){
+  const code=[...hist.slice(1).map(x=>x.last),m].map(x=>sq(x.f)+sq(x.t)).join(' ');
+  const theorie=BOEK.some(([,z])=>(z+' ').startsWith(code+' '));
+  setTimeout(async()=>{
+    if(!hist.includes(h))return;
+    const [voor,na]=isAlien?[]:await Promise.all([analyse(h.s),analyse(make(h.s,m))]);
+    if(!hist.includes(h))return;
+    h.o=oordeel(h.s,m,theorie,isAlien,voor,na);
+    draw();
+    if(!over&&!$('zelf').checked)spreek(h.o+'.');
+  },40);
+}
+function play(m){
+  clearTimeout(timer);busy=false;
+  klok();
+  if(over)return;
+  tijd[+S.w]+=tempo()[1];
+  juich=alien(m);
+  hist.push({s:S,last,n:san(S,m)});
+  if(S.w===me)beoordeel(hist.at(-1),m,juich);
+  S=make(S,m);last=m;sel=-1;hint=pending=null;
+  turn();
+}
+function tryMove(m){
+  vraag=null;
+  if(puz)puzzelZet(m);else if(tut)tutZet(m);else play(m);
+}
+const bord=$('board'),eigen=i=>i>=0&&S.b[i]&&isW(S.b[i])===me;
+const veld=e=>{
+  const r=bord.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);
+  return x<0||x>7||y<0||y>7?-1:me?y*8+x:63-y*8-x;
+};
+function stopSleep(){
+  const s=sleep;
+  sleep=null;
+  if(s&&s.geest)s.geest.remove();
+  return s;
+}
+bord.oncontextmenu=e=>e.preventDefault();
+bord.onpointerdown=e=>{
+  if(sleep||e.button===1)return;
+  const i=veld(e),muis=e.button===2||e.ctrlKey,rechts=muis||e.pointerType==='touch';
+  // rechts tekent een pijl, behalve als je een premove klaarzet
+  if(muis&&(S.w===me||les||over||puz||!eigen(i)&&preVan<0)){
+    sleep={i,pijl:true};
+    bord.setPointerCapture(e.pointerId);
+    return;
+  }
+  preSel=false;
+  if(!muis&&pijlLijst().length){pijlen=[];tekenPijlen()}
+  if(les||over)return;
+  if(S.w!==me&&!rechts){
+    if(pre||preVan>=0){pre=null;preVan=-1;draw()}
+    return;
+  }
+  sleep={i,x:e.clientX,y:e.clientY};
+  bord.setPointerCapture(e.pointerId);
+  if(S.w===me&&eigen(i)){sel=i;draw()}
+};
+bord.onpointermove=e=>{
+  const s=sleep;
+  if(s&&s.pijl){
+    const j=veld(e);
+    return tekenPijlen(j>=0&&j!==s.i?{f:s.i,t:j}:null);
+  }
+  if(!s||!eigen(s.i))return;
+  if(!s.geest){
+    if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<6)return;
+    const p=S.b[s.i],g=s.geest=document.createElement('span');
+    g.className='geest '+(isW(p)?'pw':'pb');
+    g.textContent=G[p.toLowerCase()]+'\uFE0E';
+    g.style.fontSize=bord.clientWidth*.105+'px';
+    document.body.append(g);
+    draw();
+  }
+  s.geest.style.left=e.clientX+'px';
+  s.geest.style.top=e.clientY+'px';
+};
+bord.onpointerup=e=>{
+  const s=stopSleep(),j=veld(e);
+  if(!s)return;
+  if(s.pijl){
+    // tweede rechterklik van een premove die net te laat kwam
+    const alsnog=preSel&&S.w===me&&j===s.i&&legal(S).some(m=>m.f===sel&&m.t===j);
+    preSel=false;
+    if(alsnog)return tap(j);
+    if(j>=0)wisselPijl(s.i,j);
+    return tekenPijlen();
+  }
+  if(S.w===me){
+    if(j===s.i)return tap(j);
+    if(eigen(s.i)){
+      sel=s.i;
+      if(legal(S).some(m=>m.f===sel&&m.t===j))return tap(j);
+    }
+    return draw();
+  }
+  // tegenstander is aan zet: premove klaarzetten
+  if(j<0){pre=null;preVan=-1}
+  else if(j!==s.i){pre=eigen(s.i)?{f:s.i,t:j}:null;preVan=-1}
+  else if(preVan>=0&&j!==preVan){pre={f:preVan,t:j};preVan=-1}
+  else{pre=null;preVan=preVan<0&&eigen(j)?j:-1}
+  draw();
+};
+bord.onpointercancel=()=>{stopSleep();draw()};
+function tap(i){
+  if(les||over||pending||S.w!==me)return;
+  if(tut&&tutKlik(i))return;
+  const ms=legal(S).filter(m=>m.f===sel&&m.t===i);
+  if(ms.length>1)return clearTimeout(timer),busy=false,vraag=S,draw(),say('Promote to what?',ms.map(m=>[{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[m.p],()=>tryMove(m)]));
+  if(ms.length)return tryMove(ms[0]);
+  sel=S.b[i]&&isW(S.b[i])===me?i:-1;
+  draw();
+}
+function reset(){
+  clearTimeout(timer);
+  puz=vraag=plan=null;
+  if($('zelf').checked){
+    // Ranked: vaste tijd, vrije opening en een willekeurige kleur; opnieuw beginnen zonder zet geeft geen nieuwe loting
+    if(!rated||over)me=Math.random()<.5;
+    $('tempo').value='600,0';$('mij').value=$('opn').value='';
+  }
+  rated=$('zelf').checked;
+  document.querySelector('main').classList.toggle('alleen',rated);
+  S={b:[...'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR'].map(c=>c==='.'?'':c),w:true,c:'KQkq',ep:-1,h:0};
+  stopClip();stopSleep();pre=null;preVan=-1;hist=[];last=hint=pending=over=les=null;sel=-1;busy=false;tijd=[tempo()[0],tempo()[0]];tik=Date.now();
+  turn();
+}
+$('nb').onclick=reset;
+// Training en Ranked houden elk hun eigen partij en instellingen; wisselen zet de klok stil
+const bewaard={},instellingen=['lv','tempo','mij','opn'];
+function modus(ranked){
+  const zelfde=$('zelf').checked===ranked;
+  if(puz)puzzelUit();
+  if(tut)tutUit();
+  if(zelfde)return;
+  klok();
+  bewaard[!ranked]={S,me,hist,last,tijd,over,rated,keuze:instellingen.map(id=>$(id).value)};
+  clearTimeout(timer);busy=false;
+  stopClip();stopSleep();window.speechSynthesis?.cancel();
+  $('zelf').checked=ranked;
+  const b=bewaard[ranked];
+  if(!b){
+    // eerste keer Ranked: begin tegen iemand van ongeveer jouw niveau
+    if(ranked){
+      const ver=i=>Math.abs((TEGEN[i][3]>0?TEGEN[i][3]:3200)-mijnElo);
+      $('lv').value=TEGEN.map((_,i)=>i).filter(i=>!$('lv').options[i].disabled).sort((x,y)=>ver(x)-ver(y))[0];
+      toonTegen();
+    }
+    return reset();
+  }
+  ({S,me,hist,last,tijd,over,rated}=b);
+  instellingen.forEach((id,i)=>{$(id).value=b.keuze[i]});
+  toonTegen();
+  document.querySelector('main').classList.toggle('alleen',ranked);
+  les=pre=vraag=hint=plan=null;preVan=sel=-1;tik=Date.now();
+  if(!over)return turn();
+  draw();
+  $('coach').textContent=over;
+}
+// tutorial: hoofdstukken met lessen, elke les heeft stappen (x)
+// klik = tik deze velden aan, pad = zetten op volgorde (een lijst = meerdere goed), zwart = antwoorden,
+// alles = pak alle zwarte pionnen, vrij = elke geldige zet, mat1 = mat in een, mat = speel door tot mat, vraag = quiz
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+const TUT=[
+  {n:'Meet the pieces',l:[
+    {t:'The board',x:[
+      {f:START,s:'Chess is a battle between two armies of 16 pieces. White moves first, then you take turns. Trap the enemy king and you win.'},
+      {f:'8/8/8/8/8/8/8/8',klik:['e4','b7','g2'],s:'Every square has a name: first the letter, then the number. Tap square e4.',uitleg:['Yes! Now find b7.','Good. Last one: g2.'],goed:'You can read the board now. Moves are written with these names.'}]},
+    {t:'The pawn',x:[
+      {f:'7k/8/8/3p4/8/8/4P3/K7',pad:['e2e4','e4d5'],pijl:['e2e4'],s:'A pawn walks straight ahead, one square at a time. On its very first move it may go two. Move from e2 to e4.',uitleg:['Pawns capture differently: one square diagonally. Take the black pawn.'],goed:'Straight to walk, diagonal to capture. A pawn is worth 1 point.'},
+      {f:'7k/8/8/4p3/3PP3/8/8/K7',pad:['d4e5'],s:'The pawn on e4 is stuck, because pawns cannot capture straight ahead. Which of your pawns can take on e5?',fout:'That pawn moves, but it takes nothing. Look for a diagonal capture.',goed:'Right. Pawns never move backwards, so think before you push one.'}]},
+    {t:'The rook',x:[
+      {f:'7k/8/1p4p1/8/8/1R6/8/K7',alles:true,s:'A rook moves in straight lines, as far as it likes. Take both black pawns.',goed:'Well done. A rook is worth 5 points.'},
+      {f:'7k/1p6/8/8/1p4p1/8/8/K5R1',alles:true,max:3,s:'Challenge: take all three pawns in 3 moves.',goed:'Perfect route. Rooks love open lines.'}]},
+    {t:'The bishop',x:[
+      {f:'7k/2p5/8/8/5p2/8/8/K1B5',alles:true,s:'A bishop moves diagonally, as far as it likes. Take both black pawns.',goed:'Nice. A bishop is worth 3 points.'},
+      {f:'7k/8/3p4/8/2p5/8/8/K1B2B2',alles:true,max:3,weg:'c1a3',s:'You have two bishops. One lives on dark squares, the other on light squares. Take both pawns in 3 moves.',goed:'Each bishop does its own color. Together they cover the whole board.'}]},
+    {t:'The queen',x:[
+      {f:'7k/8/3p4/8/8/6p1/8/K2Q4',alles:true,s:'The queen moves like a rook and a bishop together. Take both black pawns.',goed:'She is your strongest piece, worth 9 points.'},
+      {f:'6k1/8/p6p/8/8/p6p/8/3QK3',alles:true,max:5,weg:'d1d6',s:'Challenge: take all four pawns in 5 moves.',goed:'Impressive. Just do not lose her in a real game.'}]},
+    {t:'The knight',x:[
+      {f:'7k/8/5p2/3p4/8/2p5/8/KN6',alles:true,max:3,pijl:['b1c3'],s:'A knight jumps in an L: two squares one way, then one to the side. Take all three pawns in 3 jumps.',goed:'You got it. A knight is worth 3 points.'},
+      {f:START,pad:[['g1f3','b1c3']],s:'The knight is the only piece that can jump over others. Bring a knight out toward the center.',fout:'Try one of the knights on b1 or g1, and aim for the center.',goed:'A great way to start a game.'}]},
+    {t:'The king',x:[
+      {f:'7k/8/8/8/3r4/8/8/4K3',vrij:true,pijl:['d4d1'],s:'The king moves one square in any direction, but never to a square that is under attack. The rook guards the whole d-file. Make a safe move.',goed:'Safe. You can never lose the king by capture: once he is trapped, the game is over.'}]}
+  ]},
+  {n:'Check and checkmate',l:[
+    {t:'Escape from check',x:[
+      {f:'4r2k/8/8/8/8/8/3P1P2/3RK3',vrij:true,pijl:['e8e1'],s:'The rook attacks your king. That is check, and you must stop it now. The first way: run. Find the safe square.',goed:'Escaped.'},
+      {f:'k3r3/8/8/8/8/8/3P1P2/3QKB2',vrij:true,pijl:['e8e1'],s:'The second way: block. Put a piece between the rook and your king.',goed:'Blocked. The check is gone.'},
+      {f:'7k/8/8/8/4r3/3P4/3P1P2/3QKB2',pad:['d3e4'],pijl:['e4e1'],s:'The third way is often the best: take the attacker.',fout:'That stops the check, but you can do better. Take the rook for free.',goed:'You stopped the check and won a rook.'}]},
+    {t:'Checkmate',x:[
+      {f:'6k1/5ppp/8/8/8/8/8/K3R3',mat1:true,s:'Checkmate is a check with no escape. This king is stuck behind his own pawns. Finish it in one move.',goed:'Checkmate! This one is called a back-rank mate.'},
+      {f:'7k/8/6K1/8/8/8/8/1Q6',mat1:true,s:'Your king helps too: he guards the squares next to him. Find checkmate with the queen.',goed:'King and queen work together. You will use this often.'},
+      {f:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',c:'KQkq',mat1:true,s:'Your queen and bishop both look at the same weak square. Find checkmate.',goed:'The square f7 is weak at the start, because only the king guards it. Protect yours: f2.'}]},
+    {t:'Check, mate or stalemate?',x:[
+      {f:'4k3/8/8/8/8/8/4r3/4K3',vraag:['Check','Checkmate','Stalemate'],juist:0,s:'White to move. What is this?',fout:'Look again. Can the king take the rook?',goed:'Just check. The rook has no protection, so the king can take it.'},
+      {f:'4k3/8/8/8/8/8/5PPP/r5K1',vraag:['Check','Checkmate','Stalemate'],juist:1,s:'White to move. And this?',fout:'The rook gives check. Can the king go anywhere?',goed:'Checkmate. A little hole in the pawn wall would have saved him.'},
+      {f:'7k/5Q2/8/8/8/8/8/K7',z:'b',vraag:['Check','Checkmate','Stalemate'],juist:2,s:'Black to move. And this one?',fout:'Is anything attacking the black king right now? Can he move?',goed:'Stalemate: no check, but no legal move either. The game is a draw.'},
+      {f:'k7/8/1K6/8/8/8/8/2Q5',mat1:true,s:'You are winning, but be careful: one queen move is stalemate. Find checkmate instead.',goed:'That is how you win it. Always leave the king a move, or give mate.'}]},
+    {t:'Win with two rooks',x:[
+      {f:'8/8/8/3k4/8/8/8/RR4K1',mat:true,pijl:['a1a4'],s:'Now for real: the computer defends. Your rooks take turns, like climbing a ladder, and push the king to the edge. Start by cutting him off on row 4, and stay away from him.',goed:'Checkmate with the ladder. You can win this endgame every time now.'}]}
+  ]},
+  {n:'Special moves',l:[
+    {t:'Castling',x:[
+      {f:'4k3/8/8/8/8/8/5PPP/4K2R',c:'K',pad:['e1g1'],pijl:['e1g1'],s:'Castling brings your king to safety. The king moves two squares and the rook hops over him. Move your king from e1 to g1.',goed:'Safe behind the pawns.'},
+      {f:'4k3/8/8/8/8/8/PPP5/R3K3',c:'Q',pad:['e1c1'],s:'It works on the other side as well. Move the king two squares toward the rook on a1.',goed:'The rook lands on d1, ready to play.'},
+      {f:'4kr2/8/8/8/8/8/6PP/4K2R',c:'K',vraag:['Yes','No'],juist:1,pijl:['f8f1'],s:'You cannot castle if the king or rook has moved, if a piece stands in between, or if the king is in check or crosses an attacked square. Can White castle here?',fout:'Follow the black rook down the f-file.',goed:'Right. The king would have to cross f1, and the rook attacks it.'}]},
+    {t:'Promotion',x:[
+      {f:'7k/P7/8/8/8/8/8/K7',pad:['a7a8'],s:'A pawn that reaches the other side becomes a new piece, almost always a queen. Move to a8 and choose.',goed:'From 1 point to 9. That is why every pawn counts.'},
+      {f:'rn5k/1P6/8/8/8/8/8/6K1',pad:['b7a8'],s:'This time the way is blocked. Find another way to promote.',goed:'Capture and promote in one move.'}]},
+    {t:'En passant',x:[
+      {f:'7k/8/8/3pP3/8/8/8/K7',ep:'d6',pad:['e5d6'],pijl:['d7d5'],s:'The black pawn just jumped two squares and landed next to yours. For one move only, you may take it as if it had moved one. Move your pawn to d6.',goed:'That is en passant. Wait one move, and the chance is gone.'}]}
+  ]},
+  {n:'Win pieces',l:[
+    {t:'What is it worth?',x:[
+      {f:'r3k3/8/8/3q4/8/2N5/8/4K3',pad:['c3d5'],s:'Pawn 1, knight 3, bishop 3, rook 5, queen 9. Always look for a piece you can take for free.',goed:'A free queen. Check every move whether your opponent left something.'},
+      {f:'4k3/3n4/8/8/8/8/8/3RK3',vraag:['Good idea','Bad idea'],juist:1,pijl:['d1d7'],s:'Your rook can take the knight. But look who guards it. Is it a good idea?',fout:'After you take, the king takes back. Count the points.',goed:'You would win 3 points and lose 5. Count before you capture.'}]},
+    {t:'The fork',x:[
+      {f:'r3k3/8/8/1N6/8/8/8/7K',pad:['b5c7','c7a8'],zwart:['e8d7'],s:'A fork attacks two pieces at once. Find the knight move that attacks the king and the rook.',fout:'Look for a jump that gives check.',uitleg:['The king had to move. Now collect the rook.'],goed:'A rook for free. Knights are great at forks.'},
+      {f:'7k/8/2n1n3/8/3P4/8/8/K7',pad:['d4d5'],s:'Even a pawn can do it. Attack both knights with one move.',goed:'They cannot both escape. One pawn wins a piece.'}]},
+    {t:'The pin',x:[
+      {f:'4k3/4q3/8/8/8/8/5PPP/R4K2',pad:['a1e1'],s:'A pinned piece cannot leave, because something more valuable stands behind it. Pin the black queen to her king.',goed:'She is trapped on the e-file. You win a queen for a rook.'},
+      {f:'4k3/8/2n5/8/8/8/4B3/4K3',pad:['e2b5'],s:'Now pin the knight with your bishop.',goed:'That knight may not move at all, because the king would be in check.'}]},
+    {t:'The skewer',x:[
+      {f:'4q3/8/8/4k3/8/8/6PP/R6K',pad:['a1e1','e1e8'],zwart:['e5d4'],s:'A skewer is a pin the other way around: the valuable piece stands in front. Attack the king, with the queen behind him.',uitleg:['The king had to step aside. What was hiding behind him?'],goed:'A whole queen. Look for pieces that stand in one line.'}]},
+    {t:'The hidden attack',x:[
+      {f:'4k3/8/8/8/q7/8/4B3/4R1K1',pad:['e2d1'],s:'Move your bishop and the rook behind it suddenly gives check. Pick a square where the bishop attacks the queen at the same time.',fout:'The rook gives check, but your bishop could do more. Which square attacks the queen on a4 without being next to her?',goed:'Two attacks in one move. Black has to save the king, and the queen falls.'}]}
+  ]},
+  {n:'Your first game',l:[
+    {t:'A good start',x:[
+      {f:START,c:'KQkq',pad:['e2e4','g1f3','f1c4','e1g1'],zwart:['e7e5','b8c6','f8c5'],s:'Four moves that are almost always good. First, put a pawn in the center: e2 to e4.',uitleg:['Black does the same. Now bring out a knight and attack that pawn: g1 to f3.','Black defends. Bring your bishop to an active square: f1 to c4.','Your king still stands in the middle. Castle: e1 to g1.'],goed:'Center, knights and bishops out, king safe. You just played the Italian Game.'}]},
+    {t:'Do not fall for this',x:[
+      {f:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',z:'b',c:'KQkq',pad:[['g7g6','d8e7','d8f6']],pijl:['h5f7','c4f7'],s:'You are Black now. White wants to give checkmate on f7. Stop it. Before every move, ask yourself: what does my opponent want?',fout:'White would still play queen takes f7, checkmate. Guard f7 or block the queen.',goed:'Threat stopped. Many beginners lose to this, but not you.'}]},
+    {t:'Ready to play',x:[
+      {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Start in Training against Wobble the Egg. The coach helps you.',eind:true}]}
+  ]}
+];
+const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
+let tutKlaar=[];
+try{tutKlaar=JSON.parse(localStorage.getItem('tutorial'))||[]}catch{}
+function tutTekst(tekst){
+  const les=LES[tut.l],s=tut.s,knop=[];
+  if(s.eind)knop.push(['Start training',()=>{tutAf();tutUit();$('lv').value=0;toonTegen();reset()}],['Try puzzles',()=>{tutAf();naarPuzzels()}]);
+  else if(tut.klaar)knop.push(['Next',()=>tutStap(1)]);
+  else if(s.vraag)s.vraag.forEach((v,i)=>knop.push([v,()=>{
+    if(i===s.juist){tut.klaar=true;tutTekst(s.goed)}else tutTekst('Not quite. '+s.fout);
+  }]));
+  if(!tut.klaar)knop.push(['Skip',()=>tutStap(1)]);
+  if(tut.l||tut.x)knop.push(['Back',()=>tutStap(-1)]);
+  knop.push(['All lessons',tutLijst]);
+  say(tekst,knop,true);
+  const d=document.createElement('div');
+  d.className='pzinfo';
+  d.textContent=les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
+  $('coach').prepend(d);
+  $('coach').classList.toggle('goed',tut.klaar&&!!s.goed);
+}
+function tutAf(){
+  const t=LES[tut.l].t;
+  if(!tutKlaar.includes(t))tutKlaar.push(t);
+  try{localStorage.setItem('tutorial',JSON.stringify(tutKlaar))}catch{}
+}
+function tutStap(d){
+  const x=tut.x+d;
+  if(x>=0&&x<LES[tut.l].x.length)return tutToon(tut.l,x);
+  // alleen afgevinkt als de laatste opdracht ook gelukt is
+  if(d>0&&tut.klaar)tutAf();
+  const l=tut.l+d;
+  if(l<0||l>=LES.length)return tutLijst();
+  tutToon(l,d>0?0:LES[l].x.length-1);
+}
+function tutZetOp(){
+  const s=tut.s;
+  clearTimeout(timer);busy=false;
+  S=leesFen(s.f+' '+(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'));me=S.w||!!s.vraag;hist=[];
+  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;
+  const veldNr=v=>'abcdefgh'.indexOf(v[0])+(8-v[1])*8;
+  pijlLijst().push(...(s.pijl||[]).map(p=>({f:veldNr(p),t:veldNr(p.slice(2))})));
+  draw();
+}
+function tutToon(l,x){
+  const s=LES[l].x[x];
+  Object.assign(tut,{l,x,s,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag)});
+  document.querySelector('main').classList.remove('lijst');
+  tutZetOp();
+  tutTekst(s.s);
+}
+function tutLijst(){
+  clearTimeout(timer);busy=false;tut.s=null;
+  document.querySelector('main').classList.add('lijst');
+  const vak=$('lessen'),maak=(soort,tekst,klas)=>{const e=document.createElement(soort);e.textContent=tekst;if(klas)e.className=klas;return e};
+  const eerste=LES.findIndex(l=>!tutKlaar.includes(l.t)),af=LES.filter(l=>tutKlaar.includes(l.t)).length;
+  const balk=document.createElement('progress');
+  balk.max=LES.length;balk.value=af;
+  balk.setAttribute('aria-label','Lessons done');
+  vak.replaceChildren(maak('p',af===LES.length?'You finished every lesson. Repeat any of them, or go play.':af+' of '+LES.length+' lessons done'),balk);
+  if(eerste>=0){
+    const door=maak('button',(af?'Continue: ':'Start: ')+LES[eerste].t,'door');
+    door.onclick=()=>tutToon(eerste,0);
+    vak.append(door);
+  }
+  let nr=0;
+  for(const h of TUT){
+    vak.append(maak('h2',h.n));
+    const rij=maak('div','','lesrij');
+    for(const l of h.l){
+      const k=nr++,gedaan=tutKlaar.includes(l.t),b=maak('button',(gedaan?'\u2713 ':'')+l.t,gedaan?'af':'');
+      if(gedaan)b.setAttribute('aria-label',l.t+', done');
+      b.onclick=()=>tutToon(k,0);
+      rij.append(b);
+    }
+    vak.append(rij);
+  }
+  scrollTo(0,0);
+}
+function tutorial(){
+  clearTimeout(timer);busy=false;
+  tut={bewaar:{S,me,hist,last,tijd,over}};
+  document.querySelector('main').classList.add('puzzel');
+  draw();
+  tutLijst();
+}
+function tutUit(){
+  const b=tut.bewaar;
+  clearTimeout(timer);busy=false;tut=null;
+  ({S,me,hist,last,tijd,over}=b);
+  hint=pre=vraag=null;sel=preVan=-1;tik=Date.now();
+  $('coach').classList.remove('goed');
+  document.querySelector('main').classList.remove('puzzel','lijst');
+  turn();
+}
+function tutKlik(i){
+  const s=tut.s;
+  if(!s||!s.klik)return false;
+  if(tut.klaar)return true;
+  if(sq(i)!==s.klik[tut.stap]){tutTekst('That is '+sq(i)+'. Look for '+s.klik[tut.stap]+': letter below, number on the left.');return true}
+  tut.stap++;hint={f:i,t:i};draw();hint=null;
+  tut.klaar=tut.stap===s.klik.length;
+  tutTekst(tut.klaar?s.goed:s.uitleg[tut.stap-1]);
+  return true;
+}
+function tutZet(m){
+  const s=tut.s,mis=t=>{tutZetOp();tutTekst(t)};
+  sel=-1;hint=null;
+  if(tut.klaar||s.vraag)return draw();
+  if(S.b[m.t]==='k'){draw();return tutTekst('You can never capture a king. Pick another move.')}
+  const n=make(S,m),klem=!legal(n).length,mat=klem&&check(n);
+  if(s.pad&&!s.pad[tut.stap].includes(uci(m).slice(0,4))){
+    draw();
+    return tutTekst('Not that one. '+(s.fout||(tut.stap?s.uitleg[tut.stap-1]:s.s)));
+  }
+  if((s.mat1||s.mat)&&klem&&!mat)return mis('That is stalemate: Black is not in check but cannot move, so it is a draw. Try again.');
+  if(s.mat1&&!mat){draw();return tutTekst(check(n)?'That is check, but the king can escape. Look for a move with no way out.':'That is not checkmate yet. Try again, or press Hint.')}
+  S=n;last=m;tut.stap++;
+  tut.klaar=!!(s.vrij||s.mat1||(s.mat?mat:s.alles?!S.b.includes('p'):tut.stap===s.pad.length));
+  if(s.alles&&!tut.klaar&&s.max&&tut.stap>=s.max)return mis('Out of moves. It can be done in '+s.max+'. Try another route.');
+  if(s.mat&&!tut.klaar&&tut.stap>=40)return mis('That took very long. Start again: let the rooks take turns giving check.');
+  const zwart=s.mat?()=>best(S,1,30)[0]:s.zwart&&s.zwart[tut.stap-1]?()=>zoekZet(S,s.zwart[tut.stap-1]):null;
+  if(tut.klaar||!zwart){
+    // zonder tegenzet blijf jij aan zet tot de opdracht klaar is
+    if(!tut.klaar)S={...S,w:me,ep:-1};
+    draw();
+    return tutTekst(tut.klaar?s.goed:s.uitleg?s.uitleg[tut.stap-1]:'Good. Keep going.'+(s.max?' Moves left: '+(s.max-tut.stap)+'.':''));
+  }
+  draw();
+  const t=tut;
+  later(()=>{
+    if(tut!==t||t.s!==s)return;
+    const r=zwart();
+    S=make(S,r);last=r;
+    draw();
+    tutTekst(s.mat?(S.b.filter(p=>p==='R').length<2?'Careful, you lost a rook. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. Push him one row further.'):s.uitleg[t.stap-1]);
+  },600);
+}
+async function tutHint(){
+  const s=tut.s,t=tut;
+  if(!s||tut.klaar||S.w!==me)return;
+  if(s.vraag)return tutTekst(s.fout);
+  if(s.klik){const v=s.klik[tut.stap],i='abcdefgh'.indexOf(v[0])+(8-v[1])*8;hint={f:i,t:i};draw();hint=null;return}
+  const hier=S,l=legal(S);
+  let m;
+  if(s.pad)m=l.find(m=>s.pad[tut.stap].includes(uci(m).slice(0,4)));
+  else if(s.mat1)m=l.find(m=>{const n=make(S,m);return check(n)&&!legal(n).length});
+  else if(s.mat){const a=await analyse(S);if(tut!==t||S!==hier)return;m=a?zoekZet(S,a[0].u):best(S,3,0)[0]}
+  else if(s.alles)m=l.find(m=>S.b[m.t]==='p')||s.weg&&!tut.stap&&zoekZet(S,s.weg)||l[0];
+  else m=l[0];
+  hint=m;
+  draw();
+}
+function naarMenu(){
+  klok();
+  menu=true;les=null;
+  if(puz)puzzelUit();
+  if(tut)tutUit();
+  clearTimeout(timer);busy=false;vraag=null;sel=-1;
+  stopClip();stopSleep();window.speechSynthesis?.cancel();
+  document.querySelector('main').classList.add('start');
+  draw();
+  scrollTo(0,0);
+}
+function uitMenu(){
+  menu=false;tik=Date.now();
+  document.querySelector('main').classList.remove('start');
+}
+function speel(ranked){
+  const zelfde=$('zelf').checked===ranked;
+  uitMenu();
+  if(!zelfde)return modus(ranked);
+  if(!over)return turn();
+  draw();
+  $('coach').textContent=over;
+}
+async function naarPuzzels(){
+  try{await laadPuzzels()}catch{
+    if(!menu)naarMenu();
+    $('m3t').textContent='The puzzles did not load. Check your connection and try again.';
+    return;
+  }
+  menu=true;modus(false);uitMenu();puzzel();
+}
+$('mm').onclick=naarMenu;
+$('m1').onclick=()=>speel(false);
+$('m2').onclick=()=>speel(true);
+$('m3').onclick=naarPuzzels;
+$('m4').onclick=()=>{modus(false);uitMenu();tutorial()};
+
+window.speechSynthesis?.getVoices();
+$('stem').onchange=()=>{
+  stopClip();
+  window.speechSynthesis?.cancel();
+  if(!les&&!elders()&&!busy&&!pending&&!over&&S.w===me){hint=null;turn()}
+  else spreek('This is how I sound.');
+};
+$('cb').onclick=()=>{
+  me=!me;
+  [$('mij').value,$('opn').value]=[$('opn').value,$('mij').value];
+  reset();
+};
+$('ub').onclick=()=>{
+  if(!hist.length||tijd.includes(0))return;
+  stopClip();pre=null;preVan=-1;klok();les=null;
+  clearTimeout(timer);busy=false;
+  do{const h=hist.pop();S=h.s;last=h.last}while(hist.length&&S.w!==me);
+  sel=-1;hint=pending=null;
+  turn();
+};
+$('hb').onclick=()=>{
+  if(puz)return puzzelHint();
+  if(tut)return tutHint();
+  if(les||over||busy||pending||S.w!==me)return;
+  sel=-1;coach();
+};
+// icoon van de app: een pion op vier velden
+function tekenIcoon(c,n,rond){
+  c.save();c.scale(n/256,n/256);
+  if(rond){c.beginPath();c.roundRect(12,12,232,232,52);c.clip()}
+  c.fillStyle='#557f9a';c.fillRect(0,0,256,256);
+  c.fillStyle='#dde6ea';c.fillRect(0,0,128,128);
+  c.fillStyle='#f2b134';c.fillRect(128,128,128,128);
+  c.beginPath();
+  c.moveTo(74,206);c.lineTo(182,206);c.lineTo(182,190);c.quadraticCurveTo(152,172,146,128);
+  c.lineTo(162,128);c.lineTo(162,114);c.lineTo(145,114);
+  c.arc(128,86,32,1.05,Math.PI-1.05,true);
+  c.lineTo(94,114);c.lineTo(94,128);c.lineTo(110,128);c.quadraticCurveTo(104,172,74,190);c.closePath();
+  c.fillStyle='#fff';c.strokeStyle='#172330';c.lineWidth=9;c.lineJoin='round';
+  c.stroke();c.fill();
+  c.restore();
+}
+// installeren: via de Claude-app op de computer, of via de browser als het spel op een eigen website staat
+function toonInstalleren(tekst,doe){
+  $('inst').hidden=!doe;
+  if(!doe)return;
+  $('inst').querySelector('b').textContent=tekst;
+  $('inst').onclick=doe;
+}
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  toonInstalleren('Install Zetje',async()=>{await e.prompt();toonInstalleren()});
+});
+(async()=>{
+  try{
+    const d=await window.claude?.use?.('desktop');
+    if(!d)return;
+    if(d.app?.dock?.setIcon){
+      const k=document.createElement('canvas');
+      k.width=k.height=256;
+      tekenIcoon(k.getContext('2d'),256,true);
+      d.app.dock.setIcon(k.toDataURL('image/png')).catch(()=>{});
+    }
+    const kijk=async()=>{
+      const s=await d.install?.state();
+      if(s==='available')toonInstalleren('Install Zetje',()=>d.install.request().then(kijk,()=>{}));
+      else if(s==='installed'&&d.install.open)toonInstalleren('Open the Zetje app',()=>d.install.open().catch(()=>{}));
+      else toonInstalleren();
+    };
+    await kijk();
+  }catch{}
+})();
+reset();
+setInterval(klok,200);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

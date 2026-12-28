@@ -1,1 +1,15 @@
-# zetje
+# Zetje
+
+Gratis schaken tegen de computer, met coach, ranked, 10.000 puzzels en een tutorial.
+
+**Downloaden of spelen:** https://yuanquist01-crypto.github.io/zetje/download.html
+
+Werkt op telefoon en laptop, ook zonder internet.
+
+## Bronnen en licenties
+
+- Stockfish 19 lite (`engine/`), ongewijzigd: GNU GPL v3, zie `engine/Copying.txt`. Broncode: https://github.com/nmrugg/stockfish.js en https://github.com/official-stockfish/Stockfish
+- Puzzels (`puzzles.js`): Lichess open database, CC0, geselecteerd door https://github.com/Iamsdt/chess
+- Lettertype Bricolage Grotesque: SIL Open Font License, zie `font-LICENSE.txt`
+
+De coaches zijn fan-made en alleen geïnspireerd op speelstijlen. De echte spelers werken niet mee aan dit spel.
