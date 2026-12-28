@@ -2,7 +2,7 @@
 
 Gratis schaken tegen de computer, met coach, ranked, 10.000 puzzels en een tutorial.
 
-**Downloaden of spelen:** https://yuanquist01-crypto.github.io/zetje/download.html
+**Downloaden of spelen:** https://zetjechesstrainer.github.io/zetje/download.html
 
 Werkt op telefoon en laptop, ook zonder internet.
 
