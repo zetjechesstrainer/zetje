@@ -129,6 +129,21 @@ main:not(.online)>#chat{display:none}
 .pzinfo:has(.leesknop){display:flex;align-items:center;gap:6px;opacity:1;margin-bottom:8px}
 .pzinfo:has(.leesknop) span{flex:1}
 #coach .leesknop{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0}
+.stukbeeld{display:inline-grid;place-items:center;border-radius:6px;background:var(--d);font-family:'Segoe UI Symbol',serif;line-height:1}
+#legenda{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px}
+#legenda:empty{display:none}
+#legenda div{display:flex;align-items:center;gap:6px;font-size:.95rem}
+#legenda .stukbeeld{width:28px;height:28px;font-size:22px}
+.wie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.wie div,.stukkaart{background:var(--bg);border-radius:8px;padding:8px}
+.wie div{text-align:center}
+.wie .stukbeeld{width:100%;height:58px;font-size:38px;grid-auto-flow:column;justify-content:center;gap:2px}
+.wie b,.stukkaart b{display:block}
+.wie small,.stukkaart small{font-size:.9rem}
+.stukkaart{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.stukkaart .stukbeeld{flex:none;width:132px;height:76px;font-size:58px;grid-auto-flow:column;justify-content:center}
+.stukkaart b{font-size:1.35rem;line-height:1.2}
+.lesrij .stukbeeld{width:24px;height:24px;font-size:19px;margin-right:7px;vertical-align:-5px}
 .zin{border-radius:4px;transition:background .15s}
 .zin.lees{background:color-mix(in srgb,var(--hint) 32%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 32%,transparent)}
 @media (prefers-reduced-motion:reduce){.zin{transition:none}}
@@ -156,6 +171,7 @@ a{color:inherit}
 <div class="klok" id="mk"><div><span><span id="jij">You</span><span id="mijnElo"></span><span id="oordeel" role="status"></span></span><div class="buit" id="buitJij"></div></div><b>10:00</b></div>
 <div id="nav" role="group" aria-label="Look back at the moves" hidden><button id="n0" aria-label="First position">«</button><button id="n1" aria-label="One move back">‹</button><span id="navt"></span><button id="n2" aria-label="One move forward">›</button><button id="n3" aria-label="Latest position">»</button></div>
 <button id="an" hidden>Analyze game</button>
+<div id="legenda" role="group" aria-label="Pieces on the board"></div>
 <div id="coach" aria-live="polite"></div>
 <section id="chat" aria-label="Chat"></section>
 <div class="row">
@@ -12096,24 +12112,40 @@ const TUT=[
     {t:'The board',x:[
       {f:START,s:'Chess is a battle between two armies of 16 pieces. White moves first, then you take turns. Trap the enemy king and you win.'},
       {f:'8/8/8/8/8/8/8/8',klik:['e4','b7','g2'],s:'Every square has a name: first the letter, then the number. Tap square e4.',uitleg:['Yes! Now find b7.','Good. Last one: g2.'],goed:'You can read the board now. Moves are written with these names.'}]},
+    {t:'Who is who?',x:[
+      {f:START,wie:true,s:'These are the six kinds of pieces: king, queen, rook, bishop, knight and pawn. White and Black have exactly the same ones. The number tells you how much a piece is worth.'}]},
+    {t:'Name the piece',x:[
+      {f:'8/8/8/8/3R4/8/8/8',raad:'r',vraag:['Bishop','Rook','King'],juist:1,s:'What is this piece called?',fout:'It looks like the tower of a castle.',goed:'Right, the rook. Think of a castle tower.'},
+      {f:'8/8/8/8/3N4/8/8/8',raad:'n',vraag:['Knight','Pawn','Queen'],juist:0,s:'And this one?',fout:'It looks like a horse. Who rides a horse?',goed:'Right, the knight. Think of a horse.'},
+      {f:'8/8/8/8/3B4/8/8/8',raad:'b',vraag:['King','Knight','Bishop'],juist:2,s:'Which piece is this?',fout:'It wears a tall, pointed hat with a small cut in it.',goed:'Right, the bishop. Think of the pointed hat.'},
+      {f:'8/8/8/8/3P4/8/8/8',raad:'p',vraag:['Pawn','Rook','Bishop'],juist:0,s:'This one is easy to recognize. What is it?',fout:'It is the smallest piece, with a round head.',goed:'Right, the pawn. Small, with a round head.'},
+      {f:'8/8/8/8/3Q4/8/8/8',raad:'q',vraag:['King','Queen','Knight'],juist:1,s:'Careful with this one. King or queen?',fout:'Look at the top. The king has a cross. This crown has points.',goed:'Right, the queen. Her crown has points.'},
+      {f:'8/8/8/8/3K4/8/8/8',raad:'k',vraag:['Queen','Bishop','King'],juist:2,s:'Last one. Who is this?',fout:'Look for the cross on top.',goed:'Right, the king. He has a cross on top. Now you know them all.'}]},
     {t:'The starting position',x:[
       {f:START,klik:['a1','d1','e8'],fout:'Not that one. Look at the picture on each piece.',s:'Learn how the pieces stand. The rooks are in the corners, next to them the knights, then the bishops. Tap the white rook on the left.',uitleg:['Right. The queen starts on a square of her own color. Tap the white queen.','Good. The king stands next to his queen. Now tap the black king.'],goed:'You can set up a real board now. Remember: a white square in the right corner, and the queen on her own color.'}]},
     {t:'The pawn',x:[
+      {f:'8/8/8/8/8/8/4P3/8',kaart:'p',toon:'e2',s:'This is the pawn, your smallest piece. You have eight of them, standing in front of all the others. A pawn walks straight ahead, one square at a time. Only on its very first move it may go two. The dots show where it can go.'},
+      {f:'8/8/8/3ppp2/4P3/8/8/8',kaart:'p',toon:'e4',s:'A pawn captures in a different way: one square diagonally forward. So this pawn can take the pawn on the left or on the right, but not the one in front of it. A pawn can never go back. If it reaches the other side, it turns into a queen.'},
       {f:'7k/8/8/3p4/8/8/4P3/K7',pad:['e2e4','e4d5'],pijl:['e2e4'],s:'A pawn walks straight ahead, one square at a time. On its very first move it may go two. Tap a piece to see where it can go. Move from e2 to e4.',uitleg:['Pawns capture differently: one square diagonally. Take the black pawn.'],goed:'Straight to walk, diagonal to capture. A pawn is worth 1 point.'},
       {f:'7k/8/8/4p3/3PP3/8/8/K7',pad:['d4e5'],s:'The pawn on e4 is stuck, because pawns cannot capture straight ahead. Which of your pawns can take on e5?',fout:'That pawn moves, but it takes nothing. Look for a diagonal capture.',goed:'Right. Pawns never move backwards, so think before you push one.'}]},
     {t:'The rook',x:[
+      {f:'8/8/8/8/3R4/8/8/8',kaart:'r',toon:'d4',s:'This is the rook. You have two, one in each corner. A rook moves in a straight line: forward, backward, left or right, as far as the way is free. It captures by landing on an enemy piece. It cannot jump over anything.'},
       {f:'7k/8/1p4p1/8/8/1R6/8/K7',alles:true,s:'A rook moves in straight lines, as far as it likes. Take both black pawns.',goed:'Well done. A rook is worth 5 points.'},
       {f:'7k/1p6/8/8/1p4p1/8/8/K5R1',alles:true,max:3,s:'Challenge: take all three pawns in 3 moves.',goed:'Perfect route. Rooks love open lines.'}]},
     {t:'The bishop',x:[
+      {f:'8/8/8/8/3B4/8/8/8',kaart:'b',toon:'d4',s:'This is the bishop. You have two, one next to the king and one next to the queen. A bishop moves diagonally, as far as the way is free. That means it always stays on squares of the same color. One of your bishops lives on light squares, the other on dark squares.'},
       {f:'7k/2p5/8/8/5p2/8/8/K1B5',alles:true,s:'A bishop moves diagonally, as far as it likes. Take both black pawns.',goed:'Nice. A bishop is worth 3 points.'},
       {f:'7k/8/3p4/8/2p5/8/8/K1B2B2',alles:true,max:3,weg:'c1a3',s:'You have two bishops. One lives on dark squares, the other on light squares. Take both pawns in 3 moves.',goed:'Each bishop does its own color. Together they cover the whole board.'}]},
     {t:'The queen',x:[
+      {f:'8/8/8/8/3Q4/8/8/8',kaart:'q',toon:'d4',s:'This is the queen, your strongest piece. You have only one. She moves in every direction, straight or diagonal, as far as the way is free. Do not bring her out too early, because smaller pieces can chase her away.'},
       {f:'7k/8/3p4/8/8/6p1/8/K2Q4',alles:true,s:'The queen moves like a rook and a bishop together. Take both black pawns.',goed:'She is your strongest piece, worth 9 points.'},
       {f:'6k1/8/p6p/8/8/p6p/8/3QK3',alles:true,max:5,weg:'d1d6',s:'Challenge: take all four pawns in 5 moves.',goed:'Impressive. Just do not lose her in a real game.'}]},
     {t:'The knight',x:[
+      {f:'8/8/8/8/3N4/8/8/8',kaart:'n',toon:'d4',s:'This is the knight. You have two, next to the rooks. A knight jumps in the shape of the letter L: two squares straight, and then one to the side. It may jump over other pieces, and it always lands on a square of the other color.'},
       {f:'7k/8/5p2/3p4/8/2p5/8/KN6',alles:true,max:3,pijl:['b1c3'],s:'A knight jumps in an L: two squares one way, then one to the side. Take all three pawns in 3 jumps.',goed:'You got it. A knight is worth 3 points.'},
       {f:START,pad:[['g1f3','b1c3']],s:'The knight is the only piece that can jump over others. Bring a knight out toward the center.',fout:'Try one of the knights on b1 or g1, and aim for the center.',goed:'A great way to start a game.'}]},
     {t:'The king',x:[
+      {f:'8/8/8/8/3K4/8/8/8',kaart:'k',toon:'d4',s:'This is the king, the most important piece. You have only one, and if he is trapped, you lose the game. He moves one square in any direction. He may never step onto a square where an enemy piece could take him, so keep him safe behind his pawns.'},
       {f:'7k/8/8/8/3r4/8/8/4K3',vrij:true,pijl:['d4d1'],s:'The king moves one square in any direction, but never to a square that is under attack. The rook guards the whole d-file. Make a safe move.',goed:'Safe. You can never lose the king by capture: once he is trapped, the game is over.'}]}
   ]},
   {n:'Check and checkmate',l:[
@@ -12237,6 +12269,39 @@ function leesKnoppen(){
   });
   return leesAan?[maak('Read again','<path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4"/>',leesVoor),aan]:[aan];
 }
+// plaatjes met namen, zodat je altijd ziet welk stuk welk stuk is
+const STUK={k:['King','Priceless','1'],q:['Queen','9 points','1'],r:['Rook','5 points','2'],b:['Bishop','3 points','2'],n:['Knight','3 points','2'],p:['Pawn','1 point','8']};
+const LESSTUK={'The pawn':'p','The rook':'r','The bishop':'b','The queen':'q','The knight':'n','The king':'k'};
+function stukBeeld(c,kleuren){
+  const vak=document.createElement('span');
+  vak.className='stukbeeld';vak.setAttribute('aria-hidden','true');
+  for(const k of kleuren){const e=document.createElement('span');e.className=k==='w'?'pw':'pb';e.textContent=G[c]+'\uFE0E';vak.append(e)}
+  return vak;
+}
+function tekst2(soort,t){const e=document.createElement(soort);e.textContent=t;return e}
+function tutPlaat(s){
+  if(s.wie){
+    const vak=document.createElement('div');vak.className='wie';
+    for(const c of 'kqrbnp'){const d=document.createElement('div');d.append(stukBeeld(c,'wb'),tekst2('b',STUK[c][0]),tekst2('small',STUK[c][1]));vak.append(d)}
+    return vak;
+  }
+  const c=s.kaart||s.raad;
+  if(!c)return '';
+  const vak=document.createElement('div'),t=document.createElement('div'),weet=s.kaart||tut.klaar;
+  vak.className='stukkaart';
+  t.append(tekst2('b',weet?STUK[c][0]:'?'),tekst2('small',weet?STUK[c][1]+', you have '+STUK[c][2]:'White and black'));
+  vak.append(stukBeeld(c,'wb'),t);
+  return vak;
+}
+function tekenLegenda(){
+  const s=tut&&tut.s,uit=[];
+  if(s&&!s.wie&&!s.kaart&&!s.raad)for(const c of 'kqrbnp'){
+    const k=(S.b.includes(c.toUpperCase())?'w':'')+(S.b.includes(c)?'b':'');
+    if(!k)continue;
+    const d=document.createElement('div');d.append(stukBeeld(c,k[0]),STUK[c][0]);uit.push(d);
+  }
+  $('legenda').replaceChildren(...uit);
+}
 function tutTekst(tekst){
   const les=LES[tut.l],s=tut.s,knop=[];
   if(s.eind)knop.push(['Start training',()=>{tutAf();tutUit();$('lv').value=0;toonTegen();reset()}],['Try puzzles',()=>{tutAf();naarPuzzels()}]);
@@ -12254,7 +12319,8 @@ function tutTekst(tekst){
   kop.textContent=les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
   d.append(kop,...leesKnoppen());
   $('coach').firstChild.replaceWith(...tekst.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']}));
-  $('coach').prepend(d);
+  $('coach').prepend(d,tutPlaat(s));
+  tekenLegenda();
   leesVoor();
   $('coach').classList.toggle('goed',tut.klaar&&!!s.goed);
 }
@@ -12278,6 +12344,7 @@ function tutZetOp(){
   S=leesFen(s.f+' '+(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'));me=S.w||!!s.vraag;hist=[];
   last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;
   const veldNr=v=>'abcdefgh'.indexOf(v[0])+(8-v[1])*8;
+  if(s.toon)sel=veldNr(s.toon);
   pijlLijst().push(...(s.pijl||[]).map(p=>({f:veldNr(p),t:veldNr(p.slice(2))})));
   draw();
 }
@@ -12309,6 +12376,7 @@ function tutLijst(){
     const rij=maak('div','','lesrij');
     for(const l of h.l){
       const k=nr++,gedaan=tutKlaar.includes(l.t),b=maak('button',(gedaan?'\u2713 ':'')+l.t,gedaan?'af':'');
+      if(LESSTUK[l.t])b.prepend(stukBeeld(LESSTUK[l.t],'w'));
       if(gedaan)b.setAttribute('aria-label',l.t+', done');
       b.onclick=()=>tutToon(k,0);
       rij.append(b);
@@ -12328,6 +12396,7 @@ function tutorial(){
 function tutUit(){
   leesStop();
   $('stem').parentElement.hidden=false;
+  $('legenda').replaceChildren();
   const b=tut.bewaar;
   clearTimeout(timer);busy=false;tut=null;
   ({S,me,hist,last,tijd,over}=b);
@@ -12338,6 +12407,7 @@ function tutUit(){
 }
 function tutKlik(i){
   const s=tut.s;
+  if(s&&(s.kaart||s.raad))return true;
   if(!s||!s.klik)return false;
   if(tut.klaar)return true;
   if(sq(i)!==s.klik[tut.stap]){tutTekst(s.fout||'That is '+sq(i)+'. Look for '+s.klik[tut.stap]+': letter below, number on the left.');tutHelp();return true}
