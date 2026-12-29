@@ -169,7 +169,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span id="m4t">New to chess? Learn everything step by step, win your first game and beat the final boss.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 04:46</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 04:50</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>
@@ -2070,10 +2070,10 @@ function tutTekst(tekst,stil,uitleg){
   d.append(kop,...leesKnoppen());
   $('coach').firstChild.replaceWith(...zinnen(tekst));
   if(uitleg){
-    // tussendoor eerst de reden en dan de volgende opdracht, aan het eind andersom
+    // alleen na de laatste zet van een opdracht
     const w=document.createElement('p');w.className='waarom';
     w.append(tekst2('b','Why? '),...zinnen(uitleg));
-    if(tut.klaar)$('coach').querySelector('.zin:last-of-type').after(w);else $('coach').prepend(w);
+    $('coach').querySelector('.zin:last-of-type').after(w);
   }
   $('coach').prepend(d,tutPlaat(s));
   tekenLegenda();
@@ -2352,7 +2352,7 @@ function tutZet(m){
     // zonder tegenzet blijf jij aan zet tot de opdracht klaar is
     if(!tut.klaar)S={...S,w:me,ep:-1};
     draw();
-    return tutTekst(tut.klaar?s.goed:s.uitleg?s.uitleg[tut.stap-1]:'Good. Keep going.'+(s.max?' Moves left: '+(s.max-tut.stap)+'.':''),false,reden);
+    return tutTekst(tut.klaar?s.goed:s.uitleg?s.uitleg[tut.stap-1]:'Good. Keep going.'+(s.max?' Moves left: '+(s.max-tut.stap)+'.':''),false,tut.klaar?reden:'');
   }
   draw();
   const t=tut;
@@ -2361,7 +2361,7 @@ function tutZet(m){
     const r=zwart();
     S=make(S,r);last=r;
     draw();
-    tutTekst(s.mat?(stukken(S)<stukken(leesFen(s.f+' w - -'))?'Careful, you lost a piece. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. '+(s.volg||'Push him one row further.')):s.uitleg[t.stap-1],false,reden);
+    tutTekst(s.mat?(stukken(S)<stukken(leesFen(s.f+' w - -'))?'Careful, you lost a piece. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. '+(s.volg||'Push him one row further.')):s.uitleg[t.stap-1]);
   },600);
 }
 // twee keer mis: laat de zet zien
