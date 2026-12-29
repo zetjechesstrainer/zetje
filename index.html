@@ -167,7 +167,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the pieces, the rules and the best openings, then win your first game.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:24</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:28</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>
@@ -1607,7 +1607,7 @@ const TUT=[
     {t:'Ready to play',x:[
       {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Now you are ready for a whole game.'}]},
     {t:'Your first game',x:[
-      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. Take what Pip gives away, and then checkmate the king. Every move can be taken back.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now.'}]}
+      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now.'}]}
   ]}
 ];
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
@@ -1696,7 +1696,7 @@ function tekenLegenda(){
   }
   $('legenda').replaceChildren(...uit);
 }
-function tutTekst(tekst){
+function tutTekst(tekst,stil){
   const les=LES[tut.l],s=tut.s,knop=[];
   if(s.spel){
     if(tut.klaar)knop.push(['Start training',()=>{tutUit();$('lv').value=0;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels],['Play Pip again',()=>tutToon(tut.l,tut.x)]);
@@ -1704,7 +1704,7 @@ function tutTekst(tekst){
       clearTimeout(timer);busy=false;
       ({S,last}=tut.oud.pop());
       sel=-1;hint=null;draw();
-      tutTekst('Your move is back. Try something else.');
+      tutTekst('Your move is back.',true);
     }],['Start over',()=>tutToon(tut.l,tut.x)]);
   }
   else if(tut.klaar){
@@ -1727,7 +1727,8 @@ function tutTekst(tekst){
   $('coach').firstChild.replaceWith(...tekst.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']}));
   $('coach').prepend(d,tutPlaat(s));
   tekenLegenda();
-  leesVoor();
+  $('hb').hidden=!!s.spel;
+  if(stil)leesStop();else leesVoor();
   $('coach').classList.toggle('goed',tut.klaar&&!!s.goed);
 }
 function tutAf(){
@@ -1748,7 +1749,7 @@ function tutZetOp(){
   const s=tut.s;
   clearTimeout(timer);busy=false;
   S=leesFen((s.f||START)+' '+(s.na===undefined?(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'):'w KQkq -'));hist=[];
-  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];tut.tip='';
+  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];
   for(const u of (s.na||'').split(' ').filter(Boolean)){const m=zoekZet(S,u);S=make(S,m);last=m}
   me=!s.onder&&(S.w||!!s.vraag);
   const veldNr=v=>'abcdefgh'.indexOf(v[0])+(8-v[1])*8;
@@ -1806,6 +1807,7 @@ function tutUit(){
   clearTimeout(roepT);$('roep').hidden=true;
   $('stem').parentElement.hidden=false;
   $('legenda').replaceChildren();
+  $('hb').hidden=false;
   const b=tut.bewaar;
   clearTimeout(timer);busy=false;tut=null;
   ({S,me,hist,last,tijd,over}=b);
@@ -1840,20 +1842,6 @@ function pipZet(s,beurt){
   const lief=veilig.filter(m=>punt(s.b[m.t])<3&&!check(make(s,m)));
   return gok(lief.length&&Math.random()<.92?lief:veilig);
 }
-// een tip bij jouw beurt, zonder de zet te verklappen
-function spelTip(){
-  const naam=p=>STUK[p.toLowerCase()][0].toLowerCase(),winst=(s,m)=>{const n=make(s,m),p=punt(s.b[m.t]);return legal(n).some(a=>a.t===m.t)?p-punt(s.b[m.f]):p};
-  const beste=s=>legal(s).filter(m=>s.b[m.t]).map(m=>[winst(s,m),m]).sort((a,b)=>b[0]-a[0])[0];
-  if(kanMat(S))return 'You can give checkmate in one move! Can you find it?';
-  if(check(S))return 'Pip gives check. Make your king safe first.';
-  const pak=beste(S),gevaar=beste({...S,w:false,ep:-1});
-  if(gevaar&&gevaar[0]>=3&&(!pak||pak[0]<gevaar[0]))return 'Careful. Pip can take your '+naam(S.b[gevaar[1].t])+' on '+sq(gevaar[1].t)+'.';
-  if(pak&&pak[0]>=1)return 'Look around. You can win a '+naam(S.b[pak[1].t])+'.';
-  if(tut.stap<3)return 'Put a pawn in the center and bring out your knights and bishops.';
-  if(tut.stap<10&&/K|Q/.test(S.c))return 'Is there room to castle? A safe king helps you all game long.';
-  if(S.b.filter(p=>p&&p!==p.toUpperCase()).length<6)return 'You are winning. Now lock the king in with your queen and rooks.';
-  return 'Your move. What can you take, and is your piece safe there?';
-}
 function tutSpel(m){
   const t=tut,s=tut.s,terug={S,last};
   S=make(S,m);last=m;
@@ -1877,10 +1865,8 @@ function tutSpel(m){
     const wit=S.b.filter(p=>p&&p===p.toUpperCase()&&p!=='K');
     if(!legal(S).length)return tutTekst('You have no legal move left. Press Take back and try another way.');
     if(!wit.some(p=>'PRQ'.includes(p))&&wit.length<2)return tutTekst('You do not have enough pieces left for checkmate. Press Take back or Start over.');
-    // dezelfde tip niet twee keer voorlezen
-    const tip=spelTip();
-    tutTekst(tip===t.tip?'Your move.':tip);
-    t.tip=tip;
+    // geen tips: dit moet je zelf uitzoeken
+    tutTekst('Your move.',true);
   },700);
 }
 function tutZet(m){
@@ -1922,7 +1908,7 @@ function tutZet(m){
 function tutHelp(){if(++tut.mis>=2)tutHint()}
 async function tutHint(){
   const s=tut.s,t=tut;
-  if(!s||tut.klaar)return;
+  if(!s||tut.klaar||s.spel)return;
   if(s.vraag)return tutTekst(s.fout);
   if(S.w!==me||busy)return;
   if(s.klik){const v=s.klik[tut.stap],i='abcdefgh'.indexOf(v[0])+(8-v[1])*8;hint={f:i,t:i};draw();hint=null;return}
@@ -1930,7 +1916,7 @@ async function tutHint(){
   let m;
   if(s.pad)m=l.find(m=>s.pad[tut.stap].includes(uci(m).slice(0,4)));
   else if(s.mat1)m=l.find(m=>{const n=make(S,m);return check(n)&&!legal(n).length});
-  else if(s.mat||s.spel){const a=await analyse(S);if(tut!==t||S!==hier)return;m=a?zoekZet(S,a[0].u):best(S,3,0)[0]}
+  else if(s.mat){const a=await analyse(S);if(tut!==t||S!==hier)return;m=a?zoekZet(S,a[0].u):best(S,3,0)[0]}
   else if(s.alles)m=l.find(m=>S.b[m.t]==='p')||s.weg&&!tut.stap&&zoekZet(S,s.weg)||l[0];
   else m=l[0];
   hint=m;
