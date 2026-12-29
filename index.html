@@ -146,6 +146,7 @@ main:not(.online)>#chat{display:none}
 .wie small,.stukkaart small{font-size:.9rem}
 .stukkaart{display:flex;align-items:center;gap:14px;margin:0 0 12px}
 .stukkaart .stukbeeld{flex:none;width:132px;height:76px;font-size:58px;grid-auto-flow:column;justify-content:center}
+.stukkaart .pip{width:76px;height:64px;font-size:40px}
 .stukkaart b{font-size:1.35rem;line-height:1.2}
 .lesrij .stukbeeld{width:24px;height:24px;font-size:19px;margin-right:7px;vertical-align:-5px}
 .zin{border-radius:4px;transition:background .15s}
@@ -164,9 +165,9 @@ a{color:inherit}
 <button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
 <button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span><span id="m5s" hidden></span></button>
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
-<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the rules on the board, step by step.</span></button>
+<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the pieces, the rules and the best openings, then win your first game.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:15</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:24</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>
@@ -1537,12 +1538,66 @@ const TUT=[
     {t:'The king helps',x:[
       {f:'4k3/8/4K3/4P3/8/8/8/8',pad:['e6d6','e5e6','e6e7','d6d7','e7e8'],zwart:['e8d8','d8e8','e8f7','f7g7'],pijl:['e6d6'],s:'In the endgame your king is a strong piece. Let him walk in front of the pawn and clear the way. Step aside first: king to d6.',fout:'That is not the plan here. Press Hint to see the move.',uitleg:['Now push the pawn to e6.','Push again, to e7.','The black king has to leave. Guard the last square: king to d7.','Nobody can stop you now. Make a queen.'],goed:'King first, pawn second. That is how most pawn endgames are won.'}]}
   ]},
-  {n:'Your first game',l:[
+  {n:'The first moves',l:[
     {t:'A good start',x:[
       {f:START,c:'KQkq',pad:['e2e4','g1f3','f1c4','e1g1'],zwart:['e7e5','b8c6','f8c5'],s:'Four moves that are almost always good. First, put a pawn in the center: e2 to e4.',uitleg:['Black does the same. Now bring out a knight and attack that pawn: g1 to f3.','Black defends. Bring your bishop to an active square: f1 to c4.','Your king still stands in the middle. Castle: e1 to g1.'],goed:'Center, knights and bishops out, king safe. You just played the Italian Game.'},
       {f:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',vraag:['Bring out the queen','Bring out a knight','Move the same pawn'],juist:1,s:'Both sides moved a pawn. What is the best plan for White now?',fout:'The pawn is stuck, and an early queen gets chased around. What else can come out?',goed:'Knights and bishops first. Bring out every piece once before you move one twice.'}]},
     {t:'Do not fall for this',x:[
       {f:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',z:'b',c:'KQkq',pad:[['g7g6','d8e7','d8f6']],pijl:['h5f7','c4f7'],s:'You are Black now. White wants to give checkmate on f7. Stop it. Before every move, ask yourself: what does my opponent want?',fout:'White would still play queen takes f7, checkmate. Guard f7 or block the queen.',goed:'Threat stopped. Many beginners lose to this, but not you.'}]},
+  ]},
+  // openingen: na = zetten die al gespeeld zijn, onder = jij speelt zwart, oefen = opening in Training
+  {n:'Openings for White',l:[
+    {t:'Which first move?',x:[
+      {na:'',pijl:['e2e4','d2d4'],s:'An opening is not a list you must learn by heart. It is a plan with three goals: control the center, bring out your pieces and castle. Two first moves do that best. Pawn to e4 leads to fast, attacking games. Pawn to d4 leads to calmer games.'},
+      {na:'e2e4',pijl:['f1a6','d1h5'],vraag:['It attacks a black piece','It protects the king','It opens the way for the bishop and the queen'],juist:2,s:'Why is pawn to e4 such a good first move, besides taking space in the center?',fout:'Follow the arrows. Who can come out now?',goed:'One move, two pieces set free. That is why so many beginners start with e4.'}]},
+    {t:'Italian Game',x:[
+      {na:'e2e4 e7e5 g1f3 b8c6 f1c4',pijl:['c4f7'],s:'The Italian Game is the best first opening for White. Your pieces come out quickly, and the bishop looks straight at f7, the weakest point near the black king. Good for you if you like simple, active chess.'},
+      {na:'',pad:['e2e4','g1f3','f1c4','c2c3','d2d3','e1g1'],zwart:['e7e5','b8c6','f8c5','g8f6','d7d6'],s:'Play it yourself. Start with your pawn to e4.',uitleg:['Black takes space too. Attack that pawn with your knight: g1 to f3.','Black protects it. Now the Italian bishop: f1 to c4.','Black does the same. Play the pawn to c3, so you can push another pawn to d4 later.','The knight attacks your pawn on e4. Protect it: pawn to d3.','Everything is ready. Bring your king to safety: e1 to g1.'],goed:'Your king is safe, your center is strong and your pieces are awake. That is a perfect opening.'},
+      {na:'e2e4 e7e5 g1f3 b8c6 f1c4',vraag:['The square f7','The pawn on e5','The rook on a8'],juist:0,oefen:'Italian Game',s:'What is the bishop on c4 aiming at?',fout:'Follow the diagonal from c4 toward the black king.',goed:'Right, f7. Only the king protects it at the start.'}]},
+    {t:'Ruy Lopez',x:[
+      {na:'e2e4 e7e5 g1f3 b8c6 f1b5',pijl:['b5c6','f3e5'],s:'The Ruy Lopez, also called the Spanish Opening, starts just like the Italian. But here the bishop goes one square further and bothers the knight that protects e5. It is one of the oldest openings, and top players still love it.'},
+      {na:'',pad:['e2e4','g1f3','f1b5','b5a4','e1g1','f1e1'],zwart:['e7e5','b8c6','a7a6','g8f6','f8e7'],s:'Play it yourself. Begin with pawn to e4.',uitleg:['Attack the pawn on e5: knight to f3.','Now put pressure on the knight that protects it: bishop to b5.','Black chases your bishop. Step back, but keep looking at the knight: b5 to a4.','Do not worry about your pawn on e4 yet. Castle: e1 to g1.','Now protect the center with your rook: f1 to e1.'],goed:'You keep the pressure for a long time. That is the idea of this opening.'},
+      {na:'e2e4 e7e5 g1f3 b8c6 f1b5',vraag:['To give check','To bother the knight that protects e5','To win a rook'],juist:1,oefen:'Ruy Lopez',s:'Why does the bishop go to b5?',fout:'What does the knight on c6 protect?',goed:'Exactly. If the knight ever leaves, the pawn on e5 is in danger.'}]},
+    {t:"Queen's Gambit",x:[
+      {na:'d2d4 d7d5 c2c4',pijl:['c4d5'],s:"In the Queen's Gambit you offer a pawn on the side to win the center. A gambit means giving something up to get something better. Good for you if you like a strong center and a clear plan."},
+      {na:'',pad:['d2d4','c2c4','b1c3','c1g5','e2e3','g1f3'],zwart:['d7d5','e7e6','g8f6','f8e7','e8g8'],s:'Play it yourself. This time the other center pawn goes first: d2 to d4.',uitleg:['Offer the pawn: c2 to c4.','Black does not take, but protects. Bring out a knight: b1 to c3.','Now the bishop, to bother the black knight: c1 to g5.','Make room for your other bishop: pawn to e3.','And the last knight: g1 to f3.'],goed:'Four pieces are ready and your center is strong. You will castle soon.'},
+      {na:'d2d4 d7d5 c2c4 d5c4 e2e3 b7b5',pad:['a2a4','a4b5','d1f3'],zwart:['c7c6','c6b5'],s:'What if Black takes your pawn and tries to keep it? Then you can punish that. First attack the pawns with a2 to a4.',uitleg:['Black protects. Take: a4 takes b5.','Now look at the long diagonal. The rook in the corner has no protection. Queen to f3!'],goed:'Your queen attacks the rook on a8, and Black must lose a piece.'},
+      {na:'d2d4 d7d5 c2c4',vraag:['Yes, White just loses a pawn','No, White can win it back'],juist:1,oefen:"Queen's Gambit",s:'So, can Black safely win the pawn on c4 and keep it?',fout:'Remember what happened to the rook on a8.',goed:'Right. White gets the pawn back and has the better center.'}]},
+    {t:'London System',x:[
+      {na:'d2d4 d7d5 c1f4 g8f6 e2e3',pijl:['c1f4'],s:'The London System is easy to remember, because you can play almost the same moves against everything. You build a solid wall of pawns, with the bishop in front of it. Good for you if you do not like surprises.'},
+      {na:'',pad:['d2d4','c1f4','e2e3','g1f3','f4g3','f1d3'],zwart:['d7d5','g8f6','e7e6','f8d6','e8g8'],s:'Play it yourself. Start with pawn to d4.',uitleg:['Bring the bishop out right away: c1 to f4.','Now build your wall: pawn to e3.','Knight to f3.','Black wants to trade bishops. Step back to g3 and keep yours.','Your other bishop goes to d3, aiming at the black king.'],goed:'A solid position without any risk. You can castle now.'},
+      {na:'d2d4 d7d5 c1f4',vraag:['Otherwise the pawn on e3 locks the bishop in','Because bishops always move first','To attack the queen on d8'],juist:0,oefen:'London System',s:'Why does the bishop come out before the pawn goes to e3?',fout:'Imagine a pawn on e3 and the bishop still on c1. Where could it go?',goed:'Yes. Bishop first, then close the door behind it.'}]}
+  ]},
+  {n:'Openings for Black',l:[
+    {t:'Playing Black',x:[
+      {na:'e2e4',onder:true,s:'White moves first, so with Black you answer. Do not copy everything: look at what White is doing. You still have the same three goals: center, pieces out, king safe. You will learn four answers to pawn e4, and two answers to pawn d4.'},
+      {na:'e2e4 e7e5 g1f3',z:'b',onder:true,vraag:['Pawn to a6','King to e7','Knight to c6'],juist:2,s:'White attacks your pawn on e5. What is the best answer?',fout:'Which move protects the pawn and brings out a piece?',goed:'Protect and develop in one move. Moves that do two things are the best ones.'}]},
+    {t:'Pawn to e5',x:[
+      {na:'e2e4 e7e5',onder:true,s:'The most natural answer to e4: take your own share of the center. Your bishop and queen can come out as well. This is the best first defense for beginners.'},
+      {na:'e2e4',pad:['e7e5','b8c6','f8c5','g8f6','d7d6','e8g8'],zwart:['g1f3','f1c4','c2c3','d2d3','e1g1'],s:'You are Black. White played pawn to e4. Answer with pawn to e5.',uitleg:['White attacks your pawn. Protect it: knight from b8 to c6.','Put your bishop on a good diagonal: f8 to c5.','Attack the pawn on e4: knight from g8 to f6.','Protect your center: pawn to d6.','Your turn to castle: e8 to g8.'],goed:'You are just as strong as White now. Well played.'},
+      {na:'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6',z:'b',onder:true,vraag:['Your king','The pawn on e4','The rook on h1'],juist:1,oefen:'Italian Game',s:'What does your knight on f6 attack?',fout:'Count an L from f6.',goed:'Right. A knight that attacks something comes out with extra power.'}]},
+    {t:'Sicilian Defence',x:[
+      {na:'e2e4 c7c5',onder:true,pijl:['c5d4'],s:'The Sicilian is the most popular defense against e4. You fight for the center from the side. The game becomes sharp, with chances for both players. Good for you if you like to attack with Black.'},
+      {na:'e2e4',pad:['c7c5','d7d6','c5d4','g8f6','a7a6'],zwart:['g1f3','d2d4','f3d4','b1c3'],s:'You are Black. Answer e4 with your pawn to c5.',uitleg:['White prepares d4. Play your pawn to d6.','White attacks the center. Take: c5 takes d4.','Now attack the pawn on e4: knight from g8 to f6.','Stop White from using square b5: pawn to a6.'],goed:'You traded a side pawn for a center pawn. That is what every Sicilian player wants.'},
+      {na:'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4',z:'b',onder:true,vraag:['Two center pawns against one','An extra knight','A safer king'],juist:0,oefen:'Sicilian Defence',s:'What did Black get from this trade?',fout:'Look at the pawns on the d-file and the e-file. Who has more?',goed:'Yes. Those two center pawns help you later in the game.'}]},
+    {t:'French Defence',x:[
+      {na:'e2e4 e7e6 d2d4 d7d5',onder:true,pijl:['d5e4'],s:'The French is a strong wall. You let White take space first, and then you attack his center with your own pawns. Good for you if you like to defend and strike back.'},
+      {na:'e2e4',pad:['e7e6','d7d5','c7c5','b8c6','d8b6'],zwart:['d2d4','e4e5','c2c3','g1f3'],s:'You are Black. Play your pawn one square: e7 to e6.',uitleg:['White takes the whole center. Hit it: pawn to d5.','White closes the center. Attack the bottom of the chain: pawn to c5.','More pressure on d4: knight from b8 to c6.','And even more: queen to b6.'],goed:'Your pawn, knight and queen all press on d4. White has to be careful.'},
+      {na:'e2e4 e7e6 d2d4 d7d5 e4e5',z:'b',onder:true,vraag:['The queen on d8','The bishop on c8','The knight on g8'],juist:1,oefen:'French Defence',s:'The French has one problem. Which black piece is locked in behind its own pawns?',fout:'Which piece moves diagonally and finds a pawn on e6 in its way?',goed:'Right, that bishop. Try to trade it or free it later.'}]},
+    {t:'Caro-Kann',x:[
+      {na:'e2e4 c7c6 d2d4 d7d5',onder:true,pijl:['c8g4'],s:'The Caro-Kann is just as solid as the French, but your bishop on c8 can still come out. You get few weak points and a safe king. Good for you if you want a calm game.'},
+      {na:'e2e4',pad:['c7c6','d7d5','d5e4','c8f5','f5g6'],zwart:['d2d4','b1c3','c3e4','e4g3'],s:'You are Black. Prepare the center: pawn from c7 to c6.',uitleg:['Now strike in the center: pawn to d5.','Take the pawn: d5 takes e4.','White took back. Bring out your bishop and attack the knight: c8 to f5.','The knight attacks your bishop. Step back to g6.'],goed:'Your bishop is outside the wall. Next you play pawn to e6 and bring out the knights.'},
+      {na:'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5',z:'b',onder:true,vraag:['The bishop is outside the pawns','Black is a piece ahead','The king has castled'],juist:0,oefen:'Caro-Kann',s:'What is better here than in the French?',fout:'Compare it with the locked-in bishop of the French.',goed:'Exactly. Same solid pawns, but with a happy bishop.'}]},
+    {t:"Queen's Gambit Declined",x:[
+      {na:'d2d4 d7d5 c2c4 e7e6',onder:true,pijl:['e6d5'],s:"Now against pawn d4. When White plays the Queen's Gambit, you simply do not take the pawn. You protect your center instead. It is one of the safest defenses in chess."},
+      {na:'d2d4',pad:['d7d5','e7e6','g8f6','f8e7','e8g8'],zwart:['c2c4','b1c3','c1g5','e2e3'],s:'You are Black. White played pawn to d4. Answer with pawn to d5.',uitleg:['White offers a pawn. Protect your center: pawn to e6.','Bring out your knight: g8 to f6.','White pins your knight to the queen. Put your bishop in between: f8 to e7.','And castle: e8 to g8.'],goed:'Safe king, strong center. White has no easy way to attack you.'},
+      {na:'d2d4 d7d5 c2c4 e7e6 c4d5',z:'b',onder:true,vraag:['Pawn from e6 takes d5','King to e7','Leave it'],juist:0,oefen:"Queen's Gambit",s:'White takes on d5. What do you do?',fout:'Someone protects that square. Who?',goed:'That is why the pawn went to e6: you always keep a pawn in the center.'}]},
+    {t:"King's Indian",x:[
+      {na:'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6',onder:true,pijl:['g7d4'],s:"In the King's Indian you let White build a big center. Your bishop on g7 aims at it, your king castles quickly, and then you attack. Good for you if you like exciting games. The same setup works against almost any first move."},
+      {na:'d2d4',pad:['g8f6','g7g6','f8g7','d7d6','e8g8'],zwart:['c2c4','b1c3','e2e4','g1f3'],s:'You are Black. Start with your knight: g8 to f6.',uitleg:['Make a small house for your bishop: pawn to g6.','Bishop to g7, on the longest diagonal.','White took the center. Stop the pawn from chasing your knight: pawn to d6.','Castle: e8 to g8.'],goed:'Your king is very safe behind that bishop. Now you can attack the center.'},
+      {na:'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2',z:'b',onder:true,vraag:['Walk the king to the center','Trade the bishop on g7','Hit the center with pawn to e5'],juist:2,oefen:"King's Indian",s:'White has the bigger center. What is your plan?',fout:'You cannot wait forever. Which move attacks the center?',goed:'Yes. Letting White build is fine, as long as you strike back in time.'}]}
+  ]},
+  {n:'Graduation',l:[
     {t:'Final test',x:[
       {f:'6k1/5ppp/8/8/2b5/8/5PPP/2R3K1',pad:['c1c4'],s:'Five questions, without telling you what to look for. White to move. Find the best move.',fout:'Did Black leave something unprotected?',goed:'A free bishop. One.'},
       {f:'k7/7R/8/8/8/8/8/1K4R1',pad:['g1g8'],s:'White to move. Find the best move.',fout:'The king has very little room.',goed:'Checkmate with two rooks. Two.'},
@@ -1550,7 +1605,9 @@ const TUT=[
       {f:'3r2k1/5ppp/8/8/8/8/R4PPP/6K1',pad:[['h2h3','h2h4','g2g3','g2g4','f2f3','f2f4','g1f1','a2a1']],s:'White to move. Black is threatening something. Find a move that stops it.',fout:'Then the black rook goes to d1 and it is checkmate. Give your king some air, or guard the first row.',goed:'No more back-rank mate. Four.'},
       {f:'4k3/1p6/2r5/8/2Q5/8/8/4K3',vraag:['Good idea','Bad idea'],juist:1,pijl:['c4c6'],s:'Last one. Should White take the rook with the queen?',fout:'Look at the pawn on b7.',goed:'Bad idea: the pawn takes your queen. All five done. You are ready.'}]},
     {t:'Ready to play',x:[
-      {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Start in Training against Keano. The coach helps you.',eind:true}]}
+      {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Now you are ready for a whole game.'}]},
+    {t:'Your first game',x:[
+      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. Take what Pip gives away, and then checkmate the king. Every move can be taken back.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now.'}]}
   ]}
 ];
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
@@ -1560,6 +1617,7 @@ try{tutKlaar=JSON.parse(localStorage.getItem('tutorial'))||[]}catch{}
 let leesAan=true,leesNr=0,leesRij=[];
 try{leesAan=localStorage.getItem('voorlezen')!=='0'}catch{}
 function leesStop(){
+  if(tut&&!(tut.s&&tut.s.spel&&tut.klaar)){clearTimeout(roepT);$('roep').hidden=true}
   leesNr++;leesRij=[];
   window.speechSynthesis?.cancel();
   for(const z of document.querySelectorAll('#coach .lees'))z.classList.remove('lees');
@@ -1613,6 +1671,14 @@ function tutPlaat(s){
     for(const c of 'kqrbnp'){const d=document.createElement('div');d.append(stukBeeld(c,'wb'),tekst2('b',STUK[c][0]),tekst2('small',STUK[c][1]));vak.append(d)}
     return vak;
   }
+  if(s.spel){
+    const vak=document.createElement('div'),beeld=document.createElement('span'),t=document.createElement('div');
+    vak.className='stukkaart';beeld.className='stukbeeld pip';beeld.setAttribute('aria-hidden','true');
+    beeld.textContent=tut.klaar?'🎓':'🐣';
+    t.append(tekst2('b',tut.klaar?'Tutorial finished':'Pip'),tekst2('small',tut.klaar?'You beat Pip in '+tut.stap+' moves':'Just hatched, your first opponent'));
+    vak.append(beeld,t);
+    return vak;
+  }
   const c=s.kaart||s.raad;
   if(!c)return '';
   const vak=document.createElement('div'),t=document.createElement('div'),weet=s.kaart||tut.klaar;
@@ -1632,12 +1698,24 @@ function tekenLegenda(){
 }
 function tutTekst(tekst){
   const les=LES[tut.l],s=tut.s,knop=[];
-  if(s.eind)knop.push(['Start training',()=>{tutAf();tutUit();$('lv').value=0;toonTegen();reset()}],['Try puzzles',()=>{tutAf();naarPuzzels()}]);
-  else if(tut.klaar)knop.push(['Next',()=>tutStap(1)]);
+  if(s.spel){
+    if(tut.klaar)knop.push(['Start training',()=>{tutUit();$('lv').value=0;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels],['Play Pip again',()=>tutToon(tut.l,tut.x)]);
+    else if(tut.oud.length)knop.push(['Take back',()=>{
+      clearTimeout(timer);busy=false;
+      ({S,last}=tut.oud.pop());
+      sel=-1;hint=null;draw();
+      tutTekst('Your move is back. Try something else.');
+    }],['Start over',()=>tutToon(tut.l,tut.x)]);
+  }
+  else if(tut.klaar){
+    knop.push(['Next',()=>tutStap(1)]);
+    // meteen oefenen: Training met deze opening en jouw kleur
+    if(s.oefen)knop.push(['Practice in Training',()=>{tutAf();tutUit();$('mij').value=s.oefen;$('opn').value='';me=!s.onder;reset()}]);
+  }
   else if(s.vraag)s.vraag.forEach((v,i)=>knop.push([v,()=>{
     if(i===s.juist){tut.klaar=true;tutTekst(s.goed)}else tutTekst('Not quite. '+s.fout);
   }]));
-  if(!tut.klaar)knop.push(['Skip',()=>tutStap(1)]);
+  if(!tut.klaar&&!s.spel)knop.push(['Skip',()=>tutStap(1)]);
   if(tut.l||tut.x)knop.push(['Back',()=>tutStap(-1)]);
   knop.push(['All lessons',tutLijst]);
   say(tekst,knop,true);
@@ -1669,8 +1747,10 @@ function tutStap(d){
 function tutZetOp(){
   const s=tut.s;
   clearTimeout(timer);busy=false;
-  S=leesFen(s.f+' '+(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'));me=S.w||!!s.vraag;hist=[];
-  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;
+  S=leesFen((s.f||START)+' '+(s.na===undefined?(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'):'w KQkq -'));hist=[];
+  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];tut.tip='';
+  for(const u of (s.na||'').split(' ').filter(Boolean)){const m=zoekZet(S,u);S=make(S,m);last=m}
+  me=!s.onder&&(S.w||!!s.vraag);
   const veldNr=v=>'abcdefgh'.indexOf(v[0])+(8-v[1])*8;
   if(s.toon)sel=veldNr(s.toon);
   pijlLijst().push(...(s.pijl||[]).map(p=>({f:veldNr(p),t:veldNr(p.slice(2))})));
@@ -1678,7 +1758,7 @@ function tutZetOp(){
 }
 function tutToon(l,x){
   const s=LES[l].x[x];
-  Object.assign(tut,{l,x,s,mis:0,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag)});
+  Object.assign(tut,{l,x,s,mis:0,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag||s.spel)});
   document.querySelector('main').classList.remove('lijst');
   tutZetOp();
   tutTekst(s.s);
@@ -1723,6 +1803,7 @@ function tutorial(){
 }
 function tutUit(){
   leesStop();
+  clearTimeout(roepT);$('roep').hidden=true;
   $('stem').parentElement.hidden=false;
   $('legenda').replaceChildren();
   const b=tut.bewaar;
@@ -1745,10 +1826,68 @@ function tutKlik(i){
   return true;
 }
 const stukken=s=>s.b.filter(p=>p&&'QR'.includes(p)).length;
+/* de afsluitende partij tegen Pip */
+const PUNT={p:1,n:3,b:3,r:5,q:9,k:0},punt=p=>p?PUNT[p.toLowerCase()]:0,gok=a=>a[Math.random()*a.length|0];
+const isMat=n=>check(n)&&!legal(n).length,kanMat=n=>legal(n).some(m=>isMat(make(n,m)));
+// Pip speelt expres heel slecht: geeft stukken weg, laat grote stukken staan en loopt graag in mat
+function pipZet(s,beurt){
+  const veilig=legal(s).filter(m=>legal(make(s,m)).length);
+  if(!veilig.length)return gok(legal(s));
+  const inMat=veilig.filter(m=>kanMat(make(s,m)));
+  if(inMat.length&&Math.random()<(beurt>10?.85:.35))return gok(inMat);
+  const weg=veilig.filter(m=>punt(s.b[m.f])>1&&legal(make(s,m)).some(a=>a.t===m.t));
+  if(weg.length&&Math.random()<.4)return gok(weg);
+  const lief=veilig.filter(m=>punt(s.b[m.t])<3&&!check(make(s,m)));
+  return gok(lief.length&&Math.random()<.92?lief:veilig);
+}
+// een tip bij jouw beurt, zonder de zet te verklappen
+function spelTip(){
+  const naam=p=>STUK[p.toLowerCase()][0].toLowerCase(),winst=(s,m)=>{const n=make(s,m),p=punt(s.b[m.t]);return legal(n).some(a=>a.t===m.t)?p-punt(s.b[m.f]):p};
+  const beste=s=>legal(s).filter(m=>s.b[m.t]).map(m=>[winst(s,m),m]).sort((a,b)=>b[0]-a[0])[0];
+  if(kanMat(S))return 'You can give checkmate in one move! Can you find it?';
+  if(check(S))return 'Pip gives check. Make your king safe first.';
+  const pak=beste(S),gevaar=beste({...S,w:false,ep:-1});
+  if(gevaar&&gevaar[0]>=3&&(!pak||pak[0]<gevaar[0]))return 'Careful. Pip can take your '+naam(S.b[gevaar[1].t])+' on '+sq(gevaar[1].t)+'.';
+  if(pak&&pak[0]>=1)return 'Look around. You can win a '+naam(S.b[pak[1].t])+'.';
+  if(tut.stap<3)return 'Put a pawn in the center and bring out your knights and bishops.';
+  if(tut.stap<10&&/K|Q/.test(S.c))return 'Is there room to castle? A safe king helps you all game long.';
+  if(S.b.filter(p=>p&&p!==p.toUpperCase()).length<6)return 'You are winning. Now lock the king in with your queen and rooks.';
+  return 'Your move. What can you take, and is your piece safe there?';
+}
+function tutSpel(m){
+  const t=tut,s=tut.s,terug={S,last};
+  S=make(S,m);last=m;
+  if(!legal(S).length&&!check(S)){
+    ({S,last}=terug);draw();
+    return tutTekst('Careful, that is stalemate: Pip has no legal move and is not in check. That would be a draw, so I put your move back.');
+  }
+  tut.oud.push(terug);tut.stap=tut.oud.length;
+  if(isMat(S)){
+    tut.klaar=true;tutAf();draw();
+    clearTimeout(roepT);$('roep').textContent='CHECKMATE! YOU WIN!';$('roep').hidden=false;
+    roepT=setTimeout(()=>{$('roep').hidden=true},3500);
+    return tutTekst(s.goed);
+  }
+  draw();
+  later(()=>{
+    if(tut!==t||t.s!==s)return;
+    const r=pipZet(S,t.stap);
+    S=make(S,r);last=r;
+    draw();
+    const wit=S.b.filter(p=>p&&p===p.toUpperCase()&&p!=='K');
+    if(!legal(S).length)return tutTekst('You have no legal move left. Press Take back and try another way.');
+    if(!wit.some(p=>'PRQ'.includes(p))&&wit.length<2)return tutTekst('You do not have enough pieces left for checkmate. Press Take back or Start over.');
+    // dezelfde tip niet twee keer voorlezen
+    const tip=spelTip();
+    tutTekst(tip===t.tip?'Your move.':tip);
+    t.tip=tip;
+  },700);
+}
 function tutZet(m){
   const s=tut.s,mis=t=>{tutZetOp();tutTekst(t)};
   sel=-1;hint=null;
   if(tut.klaar||s.vraag)return draw();
+  if(s.spel)return tutSpel(m);
   if(S.b[m.t]==='k'){draw();return tutTekst('You can never capture a king. Pick another move.')}
   const n=make(S,m),klem=!legal(n).length,mat=klem&&check(n);
   if(s.pad&&!s.pad[tut.stap].includes(uci(m).slice(0,4))){
@@ -1783,14 +1922,15 @@ function tutZet(m){
 function tutHelp(){if(++tut.mis>=2)tutHint()}
 async function tutHint(){
   const s=tut.s,t=tut;
-  if(!s||tut.klaar||S.w!==me)return;
+  if(!s||tut.klaar)return;
   if(s.vraag)return tutTekst(s.fout);
+  if(S.w!==me||busy)return;
   if(s.klik){const v=s.klik[tut.stap],i='abcdefgh'.indexOf(v[0])+(8-v[1])*8;hint={f:i,t:i};draw();hint=null;return}
   const hier=S,l=legal(S);
   let m;
   if(s.pad)m=l.find(m=>s.pad[tut.stap].includes(uci(m).slice(0,4)));
   else if(s.mat1)m=l.find(m=>{const n=make(S,m);return check(n)&&!legal(n).length});
-  else if(s.mat){const a=await analyse(S);if(tut!==t||S!==hier)return;m=a?zoekZet(S,a[0].u):best(S,3,0)[0]}
+  else if(s.mat||s.spel){const a=await analyse(S);if(tut!==t||S!==hier)return;m=a?zoekZet(S,a[0].u):best(S,3,0)[0]}
   else if(s.alles)m=l.find(m=>S.b[m.t]==='p')||s.weg&&!tut.stap&&zoekZet(S,s.weg)||l[0];
   else m=l[0];
   hint=m;
