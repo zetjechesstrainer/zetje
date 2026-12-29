@@ -128,7 +128,7 @@ main:not(.online)>#chat{display:none}
 .netrij i.aan{background:#1c8f58;border-color:#1c8f58}
 .spel{display:contents}
 .alleen #ub,.alleen:not(.puzzel) #hb{display:none}
-.puzzel .klok,.puzzel .spel{display:none}
+.puzzel:not(.pip) .klok,.puzzel .spel{display:none}
 .pzinfo{opacity:.8;font-size:.9rem}
 .pzinfo:has(.leesknop){display:flex;align-items:center;gap:6px;opacity:1;margin-bottom:8px}
 .pzinfo:has(.leesknop) span{flex:1}
@@ -167,7 +167,7 @@ a{color:inherit}
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
 <button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the pieces, the rules and the best openings, then win your first game.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
-<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:28</p>
+<p style="margin:6px 0 0;text-align:center;opacity:.75;font-size:.9rem">Version 29-12-2026 03:37</p>
 </nav>
 <section id="lessen"></section>
 <section id="online"></section>
@@ -380,7 +380,9 @@ $('opn').onchange=()=>kiesOpening('opn','mij');
 const tempo=()=>$('tempo').value.split(',').map(x=>x*1000);
 $('tempo').onchange=()=>reset();
 // de partij staat stil in het menu, bij een puzzel en in de tutorial
-const elders=()=>menu||puz||tut;
+// behalve in de slotpartij tegen Pip: dat is een gewone partij met klok
+const pip=()=>!!(tut&&tut.s&&tut.s.spel),elders=()=>menu||puz||tut&&!pip();
+const rivaal=()=>net?net.naam:pip()?'Pip':tegen()[0];
 function klok(){
   if(SF.denk&&(elders()||over||S.w!==me))stopDenk();
   const nu=Date.now(),k=+S.w;
@@ -393,7 +395,8 @@ function klok(){
     }
   }else if(hist.length&&!over&&!les&&!elders()){
     tijd[k]=Math.max(0,tijd[k]-(nu-tik));
-    if(!tijd[k]){clearTimeout(timer);busy=false;pending=null;over=S.w===me?'Your time is up. The computer wins.':'The computer is out of time. You win!';over+=eloUit(S.w===me?0:1);say(over);draw()}
+    if(!tijd[k]&&pip())pipTijd();
+    else if(!tijd[k]){clearTimeout(timer);busy=false;pending=null;over=S.w===me?'Your time is up. The computer wins.':'The computer is out of time. You win!';over+=eloUit(S.w===me?0:1);say(over);draw()}
   }
   tik=nu;
   for(const [id,wit] of [['mk',me],['ck',!me]]){
@@ -530,8 +533,8 @@ function toonRev(){
   if(!kijk||kijk.h!==hist){
     const tel=Object.keys(OORDEEL).map(o=>[o,hist.filter(h=>h.s.w===me&&h.o===o).length]).filter(x=>x[1]);
     if(fout.length)knop.push(['Show my mistakes',()=>naarStand(fout[0])]);
-    knop.push(['Go through the game',()=>naarStand(1)],...(net?net.knoppen():[]));
-    say(over+' Your accuracy: '+(hist.rev[+me]??0)+'%. '+(net?net.naam:tegen()[0])+': '+(hist.rev[+!me]??0)+'%.'+(fout.length?'':' No mistakes, well played!'),knop,true);
+    knop.push(['Go through the game',()=>naarStand(1)],...(net?net.knoppen():pip()?pipKnoppen():[]));
+    say(over+' Your accuracy: '+(hist.rev[+me]??0)+'%. '+rivaal()+': '+(hist.rev[+!me]??0)+'%.'+(fout.length?'':' No mistakes, well played!'),knop,true);
     const d=document.createElement('div');
     d.className='telling';
     for(const [o,n] of tel){const e=document.createElement('span');e.textContent=n+' '+o;e.style.background=OORDEEL[o][1];d.append(e)}
@@ -545,7 +548,7 @@ function toonRev(){
   if(!kijk.i)return say('Start position. Press the arrow to go through the game.',knop,true);
   const h=hist[kijk.i-1],ik=h.s.w===me,cp=ik?h.r.cp:-h.r.cp,p=(Math.abs(cp)/100).toFixed(1);
   const stand=cp>9000?'You are winning by force.':cp<-9000?'You are getting mated.':Math.abs(cp)<50?'The game is about equal.':cp>0?'You are ahead by '+p+'.':'You are behind by '+p+'.';
-  say((ik?'You':net?net.naam:tegen()[0])+' played '+h.n+'. '+(h.r.zelfde?'That was the best move. ':'Best was '+h.r.san+' (green arrow). ')+stand,knop,true);
+  say((ik?'You':rivaal())+' played '+h.n+'. '+(h.r.zelfde?'That was the best move. ':'Best was '+h.r.san+' (green arrow). ')+stand,knop,true);
   const e=document.createElement('div');
   e.className='telling';
   const c=document.createElement('span');
@@ -1607,7 +1610,7 @@ const TUT=[
     {t:'Ready to play',x:[
       {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Now you are ready for a whole game.'}]},
     {t:'Your first game',x:[
-      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now.'}]}
+      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. You both have 10 minutes, and the clock starts after your first move. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now. Press Analyze game to see how you played.'}]}
   ]}
 ];
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
@@ -1671,6 +1674,7 @@ function tutPlaat(s){
     for(const c of 'kqrbnp'){const d=document.createElement('div');d.append(stukBeeld(c,'wb'),tekst2('b',STUK[c][0]),tekst2('small',STUK[c][1]));vak.append(d)}
     return vak;
   }
+  if(s.spel&&hist.length&&!tut.klaar)return '';
   if(s.spel){
     const vak=document.createElement('div'),beeld=document.createElement('span'),t=document.createElement('div');
     vak.className='stukkaart';beeld.className='stukbeeld pip';beeld.setAttribute('aria-hidden','true');
@@ -1699,11 +1703,12 @@ function tekenLegenda(){
 function tutTekst(tekst,stil){
   const les=LES[tut.l],s=tut.s,knop=[];
   if(s.spel){
-    if(tut.klaar)knop.push(['Start training',()=>{tutUit();$('lv').value=0;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels],['Play Pip again',()=>tutToon(tut.l,tut.x)]);
+    if(over)knop.push(...pipKnoppen());
     else if(tut.oud.length)knop.push(['Take back',()=>{
       clearTimeout(timer);busy=false;
       ({S,last}=tut.oud.pop());
-      sel=-1;hint=null;draw();
+      hist=hist.slice(0,hist.findIndex(h=>h.s===S));
+      tut.stap=tut.oud.length;kijk=null;sel=-1;hint=null;draw();
       tutTekst('Your move is back.',true);
     }],['Start over',()=>tutToon(tut.l,tut.x)]);
   }
@@ -1716,8 +1721,10 @@ function tutTekst(tekst,stil){
     if(i===s.juist){tut.klaar=true;tutTekst(s.goed)}else tutTekst('Not quite. '+s.fout);
   }]));
   if(!tut.klaar&&!s.spel)knop.push(['Skip',()=>tutStap(1)]);
-  if(tut.l||tut.x)knop.push(['Back',()=>tutStap(-1)]);
-  knop.push(['All lessons',tutLijst]);
+  if(!(s.spel&&over)){
+    if(tut.l||tut.x)knop.push(['Back',()=>tutStap(-1)]);
+    knop.push(['All lessons',tutLijst]);
+  }
   say(tekst,knop,true);
   const d=document.createElement('div');
   d.className='pzinfo';
@@ -1749,7 +1756,9 @@ function tutZetOp(){
   const s=tut.s;
   clearTimeout(timer);busy=false;
   S=leesFen((s.f||START)+' '+(s.na===undefined?(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'):'w KQkq -'));hist=[];
-  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];
+  last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];kijk=null;
+  if(s.spel){tijd=[6e5,6e5];tik=Date.now();$('wie').textContent='🐣 Pip'}
+  document.querySelector('main').classList.toggle('pip',!!s.spel);
   for(const u of (s.na||'').split(' ').filter(Boolean)){const m=zoekZet(S,u);S=make(S,m);last=m}
   me=!s.onder&&(S.w||!!s.vraag);
   const veldNr=v=>'abcdefgh'.indexOf(v[0])+(8-v[1])*8;
@@ -1766,7 +1775,8 @@ function tutToon(l,x){
 }
 function tutLijst(){
   leesStop();
-  clearTimeout(timer);busy=false;tut.s=null;
+  clearTimeout(timer);busy=false;tut.s=null;kijk=null;
+  document.querySelector('main').classList.remove('pip');
   document.querySelector('main').classList.add('lijst');
   const vak=$('lessen'),maak=(soort,tekst,klas)=>{const e=document.createElement(soort);e.textContent=tekst;if(klas)e.className=klas;return e};
   const eerste=LES.findIndex(l=>!tutKlaar.includes(l.t)),af=LES.filter(l=>tutKlaar.includes(l.t)).length;
@@ -1813,7 +1823,8 @@ function tutUit(){
   ({S,me,hist,last,tijd,over}=b);
   hint=pre=vraag=null;sel=preVan=-1;tik=Date.now();
   $('coach').classList.remove('goed');
-  document.querySelector('main').classList.remove('puzzel','lijst');
+  document.querySelector('main').classList.remove('puzzel','lijst','pip');
+  kijk=null;toonTegen();
   turn();
 }
 function tutKlik(i){
@@ -1842,15 +1853,30 @@ function pipZet(s,beurt){
   const lief=veilig.filter(m=>punt(s.b[m.t])<3&&!check(make(s,m)));
   return gok(lief.length&&Math.random()<.92?lief:veilig);
 }
+const pipKnoppen=()=>[
+  ...(tut.klaar?[['Start training',()=>{tutUit();$('lv').value=0;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels]]:[]),
+  [tut.klaar?'Play Pip again':'Try again',()=>tutToon(tut.l,tut.x)],['All lessons',tutLijst]
+];
+function pipTijd(){
+  clearTimeout(timer);busy=false;pending=vraag=kijk=null;sel=-1;
+  over=S.w?'Your time is up. Pip wins this one.':'Pip is out of time. You win!';
+  if(!S.w){tut.klaar=true;tutAf()}
+  draw();
+  tutTekst(over+(S.w?' Try again, or look at your game with Analyze game.':''));
+}
 function tutSpel(m){
-  const t=tut,s=tut.s,terug={S,last};
+  const t=tut,s=tut.s,terug={S,last},h={s:S,last,n:san(S,m)};
+  klok();
+  if(over)return;
   S=make(S,m);last=m;
   if(!legal(S).length&&!check(S)){
     ({S,last}=terug);draw();
     return tutTekst('Careful, that is stalemate: Pip has no legal move and is not in check. That would be a draw, so I put your move back.');
   }
+  hist.push(h);kijk=null;
   tut.oud.push(terug);tut.stap=tut.oud.length;
   if(isMat(S)){
+    over='Checkmate! You beat Pip.';
     tut.klaar=true;tutAf();draw();
     clearTimeout(roepT);$('roep').textContent='CHECKMATE! YOU WIN!';$('roep').hidden=false;
     roepT=setTimeout(()=>{$('roep').hidden=true},3500);
@@ -1859,7 +1885,9 @@ function tutSpel(m){
   draw();
   later(()=>{
     if(tut!==t||t.s!==s)return;
+    klok();
     const r=pipZet(S,t.stap);
+    hist.push({s:S,last,n:san(S,r)});
     S=make(S,r);last=r;
     draw();
     const wit=S.b.filter(p=>p&&p===p.toUpperCase()&&p!=='K');
