@@ -12112,6 +12112,84 @@ function modus(ranked){
 // klik = tik deze velden aan, pad = zetten op volgorde (een lijst = meerdere goed), zwart = antwoorden,
 // alles = pak alle zwarte pionnen, vrij = elke geldige zet, mat1 = mat in een, mat = speel door tot mat, vraag = quiz
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+// oefenrondes: stelling|goede zetten|antwoord|vervolg|dreiging, gemaakt uit eigen proefpartijen en nagerekend met Stockfish
+const OEF={
+  mat:['4k3/2R5/4N3/4P3/5pB1/1p6/P2K4/8 w - -|g4h5',
+    '1Q6/3q3k/5Q2/6p1/p1R4p/P7/5RK1/8 w - -|b8h8',
+    '8/3R2Pk/4p2p/p7/b4B2/2P5/5K1P/6R1 w - -|g7g8q',
+    '6k1/Q7/8/NP4p1/P1P1p2p/8/5PPP/3R2K1 w - -|d1d8',
+    '5krR/p1p4Q/4n3/3p4/8/b2PP1P1/P7/6K1 w - -|h8g8',
+    '7k/6pp/1P2Bp2/4n3/p6q/P1p5/8/R2Q1RK1 w - -|d1d8',
+    '6rk/pp4n1/5Q1p/2N5/8/8/PP3PPP/5R1K w - -|f6h6',
+    'rn4R1/5k2/4p3/p4p2/1p1Qp3/NPN5/1BP2K2/8 w - -|d4g7',
+    '6k1/2p1pp2/r5p1/p2bQ3/p2B2B1/3P3r/1P3P2/4RRK1 w - -|e5g7',
+    'r1r4k/pb2R3/p7/8/P2p2Q1/6P1/1PP1NP1P/R5K1 w - -|g4g7'],
+  marathon:['2k5/p1p5/P1p5/2q1p1p1/1r6/8/K7/5r2 b - -|c5a5',
+    '1r3k2/7p/ppp5/8/Pq2P3/4p3/4n1r1/5K2 b - -|g2f2',
+    '4r1k1/2p5/2P2p2/p5p1/1p6/3R1P1P/6K1/4q3 b - -|e8e2',
+    'R7/2pkpp2/1p2n3/p3B2P/PP3n2/4K2b/8/5q2 b - -|f1e2',
+    '5k1r/1pp3p1/3pQ2p/4b2P/8/3P4/5PP1/3qR1K1 b - -|d1e1',
+    'r5k1/1bpp4/5n2/pP6/P3P2b/1P1Pq3/8/1N1R1K2 b - -|e3f2',
+    'rk3r2/p6p/2Qp1pp1/R7/3PPpP1/1P5P/5PB1/4K2R w K -|a5b5',
+    '1r2k1n1/p3b3/b3Np2/q6r/1nP1Q2p/NP5B/1P3P1P/3RK2R w K -|e4g6',
+    '3qkb1r/r1ppp1p1/1p2np1p/p2N4/P3P1Q1/3P4/1P1P1PPP/1RB2RK1 w k -|g4g6',
+    'r1bqkb1r/2ppppp1/2n5/p1n4p/2P2P2/2P5/PP1BN1PP/R2QKB1R b KQkq -|c5d3'],
+  vrij:['k7/8/8/7p/1P1B1K2/P2R1P1P/5r2/8 w - -|d4f2',
+    '2k5/5p2/2p4p/P4P2/1RRrP1PP/8/4K3/8 w - -|c4d4',
+    '7Q/2p1rk2/p7/1p6/8/5PPP/Pq5N/2R2K2 w - -|h8b2',
+    '4k3/4q3/3p4/3p2p1/7p/1r2PP1P/3P2P1/3Q1K2 w - -|d1b3',
+    '8/6k1/2p5/p1P2p2/P4p2/RP1Q1N2/2P1rP2/6K1 w - -|d3e2',
+    '5k1r/1pp3p1/3p3p/3Q1b1P/q6b/3P4/5PP1/4R1K1 w - -|d5f5',
+    'r2q2k1/3b1p2/p1n5/7r/2p5/1P1P1Q2/PBP2PPP/RN4K1 w - -|f3h5',
+    'r2qk2r/ppp1p3/3p1n1b/5b1p/3P4/5N2/PPQ1BPPP/R1B1R1K1 w kq -|c2f5'],
+  vork:['2k5/2p5/1p4Q1/8/rp5P/8/1RP3K1/8 w - -|g6e8|c8b7|e8a4',
+    '2q3k1/1p4np/8/2pNp3/P3P3/1P1PBP2/1P4K1/R7 w - -|d5e7|g8f8|e7c8',
+    'q3k2r/4bp2/2p2npp/1N6/8/8/2PPPPPP/3QKB1R w Kk -|b5c7|e8d7|c7a8',
+    '4q1kr/r1p5/1p2N3/p2P3p/P3N2P/1P6/n2P1P2/2BQK3 w - -|e4f6|g8f7|f6e8',
+    'r1k3nr/p4ppp/P2pp3/2p5/4P2P/P2P4/1Q2BP1P/R4RK1 w - -|b2b7|c8d8|b7a8',
+    '8/8/3k4/3p3p/3r4/5KN1/8/1R6 w - -|g3f5|d6c5|f5d4',
+    '2kr3r/pp1q2p1/4p3/2p2p1P/4p2n/4B1P1/PPP5/R3R1K1 b - -|h4f3|g1f2|f3e1',
+    'r1bqkbr1/ppppp1pp/8/1N3p1n/1n6/2P1P3/PP1P1PPP/R1B1KBNR b KQq -|b4c2|e1d1|c2a1'],
+  red:['r2q1rk1/pbpp4/pb2p3/5pp1/P2P2Q1/2N1B1P1/1PP2P1P/R4RK1 w - f6|g4g5,g4d1,g4h5|||f5g4',
+    'r4rk1/ppp1b2p/2n4q/2Pp1p2/1P1Pn1p1/P2Q1BP1/1R1B1P1P/1N1R2K1 b - -|h6g7,h6f6,h6g6,e7g5,h6h5,h6e6|||d2h6',
+    'r2q1rk1/p1p1ppbp/1pnp1n2/5b2/3P1B1N/2P5/PP1NPPPP/R2QKB1R b KQ -|d8d7,d8c8,f5g4,f5g6,f5e6,f5d7,f5c8|||h4f5',
+    'r1bq1rk1/pppp1ppp/3bpn2/n7/2BPP3/2N2N2/PPP2PPP/R1BQ1RK1 w - -|c4d3,c4e2,c4b5|||a5c4',
+    '1rbqkb1r/1pp1pppp/p4n2/3p4/3n1P2/2N1P2N/PPPP2PP/R1BQKBR1 b k -|c8g4,c8h3,d4f5,d4e6,d4c6|||e3d4',
+    '1rbqkbnr/p2pp1pp/n4p2/1pp3B1/3PP1P1/5N2/PPP2P1P/RN1QKB1R w KQk -|g5h4,g5f4,g5e3,g5d2,g5c1|||f6g5',
+    'r1bqk1nr/pppp2pp/2n2p2/4p3/3bP3/NP6/P1PPBPPP/R1BQK1NR w KQkq -|c2c3,e2h5,a1b1|||d4a1',
+    'r1bq1rk1/pppp1ppp/4p2n/8/1bPn4/1PN4N/PBQPPPPP/R3KB1R w KQ -|c2c1,c2d1,c2b1,c2d3,c2e4|||d4c2'],
+  mat2:['1k6/pp6/8/2R5/1nP5/4Bp2/P7/5K2 w - -|e3f4|b8a8|c5c8',
+    'q2b1k2/2p2p2/p2p3p/3N3Q/P2p4/R4P1P/1Pb3P1/4R1K1 w - -|h5h6|f8g8|e1e8',
+    '5Q2/1p2p2p/p3k3/8/4pP2/1P4P1/1r2NK2/1qBR4 w - -|f4f5|e6e5|c1f4',
+    '1k3b1r/2p1R3/1p3pp1/3B3p/pP1B4/P1NK1P2/2P2P1P/3R4 w - -|e7e8|b8a7|e8a8',
+    '7R/5k2/bp6/p1p2P2/8/1q6/8/6K1 b - -|b3g3|g1h1|a6b7',
+    '3rk3/pp5p/3b3P/2pb4/4p1n1/B1P5/P1P2rP1/1R2N1K1 b - -|d6h2|g1h1|f2f1'],
+  stop:['q2b2k1/5p2/p2p2bQ/2p5/PN1pR1P1/R4P1P/1P6/6K1 b - -|g6e4|||e4e8',
+    '1r3k1r/1p1b2p1/2p2pBp/2qn4/7P/5PP1/PBPPR3/R1Q1K3 w Q -|b2a3,d2d4|||c5g1',
+    '2kr3r/1p3ppp/1Q1bbp2/p7/8/q1p1P3/P1P2PPP/1R2KB1R b K -|c8d7,d8d7,d8e8,d6b4,e6d5|||b6b7',
+    'rnbq1k1r/ppp1pB1p/7b/3pN1pQ/4n3/8/PPPP1PPP/RNB1K2R b KQ -|d8d6,f8g7,h6g7|||h5h6']
+};
+const OEFTEKST={
+  mat:['Practice makes perfect. In every position there is a checkmate in one move. Look at all your checks first.','Checkmate in one move.'],
+  marathon:['A checkmate marathon: ten positions with many pieces, and sometimes you are Black. Look at every check.','Checkmate in one move.'],
+  vrij:['In every position, the other side left something unprotected. Find it and take it.','What can you take for free?','Something here has no protection. Go over the enemy pieces one by one: who guards this one?','For free. Nobody could take back.'],
+  vork:['Find the move that attacks two things at once, and then take your prize.','Find the fork.','Try your knights, bishops and queen. Which move hits two pieces, or a piece and the king?','Two targets, one move. That is how you win pieces.'],
+  red:['The arrow shows what your opponent wants. Find a move that saves your piece. Sometimes there is more than one.','Your piece is in danger. Save it.','That still loses something. You can move the piece away, protect it or stop the attack.','Saved. You saw the danger in time.'],
+  mat2:['Checkmate in two moves. Look for a check that leaves him almost no choice.','Checkmate in two moves.','Look for the most forcing move: a check, or a move he has only one answer to.','Checkmate. You saw two moves ahead.'],
+  stop:['The arrow shows a checkmate that is coming next move. Stop it, without losing too much.','Your opponent threatens checkmate. Stop it.','That does not solve the problem well enough. Guard the square, block the line or give your king some room.','The danger is gone.']
+};
+function oefen(soort){
+  const [eerst,kort,fout,goed]=OEFTEKST[soort],rij=OEF[soort];
+  return rij.map((r,i)=>{
+    const [f,z,antw,z2,dreig]=r.split('|'),[b,w,c,ep]=f.split(' ');
+    return {f:b,z:w,c,ep,fout,
+      ...(/^mat$|marathon/.test(soort)?{mat1:true}:{pad:[z,...(z2?[z2]:[])].map(q=>q.split(',').map(u=>u.slice(0,4)))}),
+      ...(antw?{zwart:[antw],uitleg:[soort==='mat2'?'Forced. Now finish it.':'Now take your prize.']}:{}),
+      ...(dreig?{pijl:[dreig]}:{}),
+      s:(i?'':eerst+' ')+(w==='b'?'You are Black. ':'You are White. ')+kort,
+      goed:(goed||(i%2?'Checkmate again.':'Checkmate.'))+' '+(i+1)+' of '+rij.length+'.'};
+  });
+}
 const TUT=[
   {n:'Meet the pieces',l:[
     {t:'The board',x:[
@@ -12215,6 +12293,12 @@ const TUT=[
       {f:'4k3/8/4K3/4P3/8/8/8/8',pad:['e6d6','e5e6','e6e7','d6d7','e7e8'],zwart:['e8d8','d8e8','e8f7','f7g7'],pijl:['e6d6'],s:'In the endgame your king is a strong piece. Let him walk in front of the pawn and clear the way. Step aside first: king to d6.',fout:'That is not the plan here. Press Hint to see the move.',uitleg:['Now push the pawn to e6.','Push again, to e7.','The black king has to leave. Guard the last square: king to d7.','Nobody can stop you now. Make a queen.'],goed:'King first, pawn second. That is how most pawn endgames are won.'}]}
   ]},
   {n:'The first moves',l:[
+    {t:'Read chess moves',x:[
+      {f:START,s:'Chess players write down their moves. K is the king, Q the queen, R the rook, B the bishop and N the knight. A pawn has no letter. After that comes the square. So Nf3 means: knight to f3.'},
+      {f:START,c:'KQkq',pad:['g1f3'],s:'Try it. Play Nf3.',fout:'N is the knight. Which one can reach f3?',goed:'Right. Now you can read half of all chess moves.'},
+      {na:'e2e4 d7d5',pad:['e4d5'],s:'An x means that something is captured. If a pawn captures, you write the line he comes from. Play exd5.',fout:'The pawn on the e-file takes on d5.',goed:'The pawn from the e-file took on d5.'},
+      {na:'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5',pad:['e1g1'],s:'Castling has its own sign: O-O for the short side, and O-O-O for the long side. Play O-O.',fout:'Move your king two squares toward the nearest rook.',goed:'Castled, and written down.'},
+      {na:'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7',vraag:['The queen gives check on f7','The queen takes on f7: checkmate','The queen goes to f7'],juist:1,s:'A plus means check, and a hash sign means checkmate. What does Qxf7# tell you?',fout:'There are two signs in it: an x and a #.',goed:'Now you can read every chess book, and your own games.'}]},
     {t:'A good start',x:[
       {f:START,c:'KQkq',pad:['e2e4','g1f3','f1c4','e1g1'],zwart:['e7e5','b8c6','f8c5'],s:'Four moves that are almost always good. First, put a pawn in the center: e2 to e4.',uitleg:['Black does the same. Now bring out a knight and attack that pawn: g1 to f3.','Black defends. Bring your bishop to an active square: f1 to c4.','Your king still stands in the middle. Castle: e1 to g1.'],goed:'Center, knights and bishops out, king safe. You just played the Italian Game.'},
       {f:'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR',vraag:['Bring out the queen','Bring out a knight','Move the same pawn'],juist:1,s:'Both sides moved a pawn. What is the best plan for White now?',fout:'The pawn is stuck, and an early queen gets chased around. What else can come out?',goed:'Knights and bishops first. Bring out every piece once before you move one twice.'}]},
@@ -12283,7 +12367,7 @@ const TUT=[
     {t:'Ready to play',x:[
       {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Now you are ready for a whole game.'}]},
     {t:'Your first game',x:[
-      {f:START,c:'KQkq',spel:'pip',s:'Time for a whole game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. You both have 10 minutes, and the clock starts after your first move. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game. That was part one. In level two you learn what you need to beat the final boss. Press Analyze game to see how you played.'}]}
+      {f:START,c:'KQkq',spel:'pip',s:'Time for a whole game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. You both have 10 minutes, and the clock starts after your first move. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game. That was part one. In levels two and three you learn what you need to beat the final boss. Press Analyze game to see how you played.'}]}
   ]},
   {n:'Level 2: Stronger tactics',l:[
     {t:'More forks',x:[
@@ -12344,7 +12428,33 @@ const TUT=[
       {f:'7k/5Q2/6K1/8/8/8/8/8',z:'b',vraag:['A draw','White wins','Black wins'],juist:0,s:'Black is not in check, but has no legal move. What is the result?',fout:'It has a name: stalemate.',goed:'A draw. So look out when your opponent has only a king left.'},
       {f:'6k1/5ppp/8/8/8/8/5PPP/3R2K1',mat1:true,s:'Do not answer this one, play it.',goed:'The back-rank mate. Look for it in every game, and give your own king some air.'},
       {f:'6k1/5pp1/4p2p/3q4/8/8/5PPP/R2Q2K1',vraag:['Trade pieces','Avoid trades','Offer a draw'],juist:0,s:'You are ahead. What do you want to do?',fout:'With fewer pieces on the board, your extra piece counts more.',goed:'Trade when you are ahead, and avoid trades when you are behind.'},
-      {na:'e2e4 e7e5',vraag:['Which piece looks nicest?','What does my opponent want?','How much time do I have?'],juist:1,s:'What do you ask yourself first, before every move?',fout:'Think of the lesson about the pinned knight.',goed:'First his plan, then yours. You are ready for the boss.'}]}
+      {na:'e2e4 e7e5',vraag:['Which piece looks nicest?','What does my opponent want?','How much time do I have?'],juist:1,s:'What do you ask yourself first, before every move?',fout:'Think of the lesson about the pinned knight.',goed:'First his plan, then yours. That was level two. In level three you learn the last things you need.'}]}
+  ]},
+  {n:'Level 3: Chess knowledge',l:[
+    {t:'Strong and weak pawns',x:[
+      {f:'6k1/pp3ppp/8/3P4/8/8/PP3PPP/6K1',klik:['d5'],fout:'Not that one. Look for a pawn with no black pawns in front of him or next to his path.',s:'Pawns decide many games. A passed pawn is a pawn that no enemy pawn can stop anymore. Tap the white passed pawn.',goed:'A passed pawn is a future queen. Push him, and protect him.'},
+      {f:'6k1/pp3ppp/4p3/8/3P4/8/PP3PPP/6K1',klik:['d4'],fout:'Not that one. Look for a pawn without a friend on the lines next to him.',s:'An isolated pawn has no friends on the lines next to him, so no pawn can ever protect him. Tap the isolated white pawn.',goed:'Isolated pawns are targets. Attack them, and try not to get one yourself.'},
+      {f:'6k1/ppp2ppp/8/8/2P5/2P5/P4PPP/6K1',klik:['c4'],fout:'Not that one. Look for two white pawns on the same line, and tap the one in front.',s:'Doubled pawns stand behind each other and get in each other\'s way. Tap the front one of the doubled pawns.',goed:'They cannot protect each other. Think twice before you take back in a way that doubles your pawns.'}]},
+    {t:'Rooks love open lines',x:[
+      {f:'r5k1/pp3ppp/2p5/8/8/2P5/PP3PPP/R5K1',pad:[['a1d1','a1e1']],s:'An open line is a line without any pawns. That is where rooks belong. Put your rook on an open line.',fout:'Count the lines without pawns: there are two of them.',goed:'Your rook now controls a whole line. Be the first to take it.'},
+      {f:'r5k1/pp3ppp/2p5/8/8/2P5/PP3PPP/4R1K1',pad:['e1e7'],s:'And where does the rook go next? Deep into the enemy camp, to the row where his pawns stand.',fout:'The black pawns stand on row 7.',goed:'A rook on row 7 attacks the pawns and locks in the king.'}]},
+    {t:'Good squares',x:[
+      {f:'6k1/1p3ppp/p2p4/2p1p3/4P3/2N5/PPP2PPP/6K1',pad:['c3d5'],s:'A knight is strongest in the middle, on a square where no pawn can chase him away. Find that square.',fout:'Look at the center. Which square can the black pawns never attack anymore?',goed:'From d5 he sees eight squares, and no pawn can bother him.'},
+      {f:'6k1/5p2/4p1p1/3p4/3P4/4P1P1/3B1P2/6K1',vraag:['Yes, he is well protected','No, his own pawns are in the way'],juist:1,s:'Look at the white bishop on d2 and at his own pawns. Is he happy?',fout:'Which color squares does he use? And where do his own pawns stand?',goed:'Right. Put your pawns on the other color, then your bishop can breathe.'}]},
+    {t:'Keep your king safe',x:[
+      {f:'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1',vraag:['Bishop to g5','Pawn to h3','Pawn to g4'],juist:2,s:'The pawns in front of your king are his front door. Which of these moves opens it the most?',fout:'Which move leaves the king with holes next to him, and can never be undone?',goed:'Pawns cannot go back. Keep the three pawns in front of your king at home, unless you have a good reason.'}]},
+    {t:'Kings face to face',x:[
+      {f:'4k3/8/8/4K3/4P3/8/8/8',pad:['e5e6','e6f7','e4e5'],zwart:['e8d8','d8d7'],pijl:['e5e6'],s:'In pawn endgames, the king who steps aside loses. Put your king right in front of the black king, with one square in between.',fout:'Stand face to face with him: king to e6.',uitleg:['He had to step aside. Now walk past him, to f7.','You guard the whole path. Push the pawn.'],goed:'This is called the opposition. Your pawn walks to the other side safely.'}]},
+    {t:'Double check',x:[
+      {f:'3rkb2/3p1p2/8/8/4N3/8/8/4R1K1',mat1:true,s:'Your knight stands in front of your rook. If he moves with check, the rook gives check too. That is a double check, and then only the king himself can move. Find the checkmate.',goed:'Two checks at once cannot be blocked or captured. It is the strongest check there is.'}]},
+    {t:'Punish mistakes',x:[
+      {na:'e2e4 d7d5 e4d5 d8d5',pad:['b1c3'],s:'Many beginners bring out their queen too early. Punish it: bring out a piece and attack the queen at the same time.',fout:'Which knight can jump out and look at d5?',goed:'She has to move again, and you are a move ahead.'},
+      {na:'e2e4 e7e5 g1f3 a7a6',pad:['f3e5'],s:'Black made a useless move. What did he forget?',fout:'Black did not protect something in the center.',goed:'A free center pawn. Always check whether a threat was answered.'},
+      {na:'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6',mat1:true,s:'You know this one from the other side. Black attacks your queen, but he missed the real danger.',goed:'Checkmate on f7. Against good players this never works, but now you know how to punish it.'}]}
+  ]},
+  {n:'Level 3: Training camp',l:[
+    {t:'Checkmate marathon',x:oefen('marathon')},
+    {t:'Stop the checkmate',x:oefen('stop')}
   ]},
   {n:'The final boss',l:[
     {t:'Your battle plan',x:[
@@ -12353,6 +12463,10 @@ const TUT=[
       {f:START,c:'KQkq',spel:'baas',s:'This is it. You are White and you both have 10 minutes. No hints and no taking back. A draw is not enough: only checkmate finishes the tutorial. Good luck!',goed:'Checkmate! You beat the final boss and finished the whole tutorial. You are a real chess player now. Press Analyze game to see how you played.'}]}
   ]}
 ];
+TUT.find(h=>h.n==='Check and checkmate').l.push({t:'Checkmate practice',x:oefen('mat')});
+TUT.find(h=>h.n==='Win pieces').l.push({t:'Free pieces practice',x:oefen('vrij')});
+TUT.find(h=>h.n==='Level 2: Stronger tactics').l.push({t:'Fork practice',x:oefen('vork')},{t:'Mate in two practice',x:oefen('mat2')});
+TUT.find(h=>h.n==='Level 2: Keep your pieces').l.push({t:'Save your piece practice',x:oefen('red')});
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
 let tutKlaar=[];
 try{tutKlaar=JSON.parse(localStorage.getItem('tutorial'))||[]}catch{}
@@ -12366,7 +12480,7 @@ function leesStop(){
   for(const z of document.querySelectorAll('#coach .lees'))z.classList.remove('lees');
 }
 // e4 klinkt beter als "E 4"
-const uitspraak=t=>t.replace(/\b([a-h])([1-8])\b/g,(_,l,c)=>l.toUpperCase()+' '+c).replace(/\b([a-h])-file\b/g,(_,l)=>l.toUpperCase()+' file');
+const uitspraak=t=>t.replace(/\bO-O-O\b/g,'long castling').replace(/\bO-O\b/g,'short castling').replace(/\b([KQRBN])(x?)([a-h][1-8])/g,(_,p,x,v)=>WOORD[p]+(x?' takes ':' ')+v).replace(/\b([a-h])x([a-h][1-8])\b/g,(_,l,v)=>l.toUpperCase()+' takes '+v).replace(/#/g,' checkmate').replace(/\b([a-h])([1-8])\b/g,(_,l,c)=>l.toUpperCase()+' '+c).replace(/\b([a-h])-file\b/g,(_,l)=>l.toUpperCase()+' file');
 function leesVoor(){
   leesStop();
   if(!leesAan||!window.speechSynthesis)return;
