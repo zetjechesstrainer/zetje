@@ -49,6 +49,7 @@ main:not(.lijst)>#lessen{display:none}
 #lessen progress{width:100%;height:12px;accent-color:var(--hint)}
 #lessen h2{font-size:1.15rem;margin:20px 0 8px}
 #lessen .door{width:100%;margin-top:12px;padding:14px;background:var(--hint);border-color:var(--hint);color:#172330;font-weight:700}
+#lessen .dag{width:100%;margin-top:10px;padding:12px}
 .lesrij{display:flex;flex-wrap:wrap;gap:8px}
 .lesrij .af{border-color:#1c8f58}
 #coach.goed{border-left-color:#1c8f58}
@@ -161,7 +162,7 @@ a{color:inherit}
 <button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
 <button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span><span id="m5s" hidden></span></button>
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
-<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn everything step by step, win your first game and beat the final boss.</span></button>
+<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span id="m4t">New to chess? Learn everything step by step, win your first game and beat the final boss.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
 </nav>
 <section id="lessen"></section>
@@ -12468,6 +12469,9 @@ TUT.find(h=>h.n==='Win pieces').l.push({t:'Free pieces practice',x:oefen('vrij')
 TUT.find(h=>h.n==='Level 2: Stronger tactics').l.push({t:'Fork practice',x:oefen('vork')},{t:'Mate in two practice',x:oefen('mat2')});
 TUT.find(h=>h.n==='Level 2: Keep your pieces').l.push({t:'Save your piece practice',x:oefen('red')});
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
+// dagelijkse oefening: een tijdelijke les met opdrachten uit lessen die je al deed
+let DAG=null;
+const lesVan=l=>l==='dag'?DAG:LES[l];
 let tutKlaar=[];
 try{tutKlaar=JSON.parse(localStorage.getItem('tutorial'))||[]}catch{}
 // voorlezen: zin voor zin, en de zin die je hoort licht op
@@ -12555,7 +12559,8 @@ function tekenLegenda(){
   $('legenda').replaceChildren(...uit);
 }
 function tutTekst(tekst,stil){
-  const les=LES[tut.l],s=tut.s,knop=[];
+  const les=lesVan(tut.l),s=tut.s,knop=[];
+  if(tut.l==='dag')dagTel(s);
   if(s.spel){
     if(over)knop.push(...pipKnoppen());
     else if(tut.oud.length)knop.push(...(s.spel==='baas'?[]:[['Take back',()=>{
@@ -12566,13 +12571,14 @@ function tutTekst(tekst,stil){
       tutTekst('Your move is back.',true);
     }]]),['Start over',()=>tutToon(tut.l,tut.x)]);
   }
+  else if(s.dagEind)knop.push(['More practice',()=>dagStart(true)]);
   else if(tut.klaar){
     knop.push(['Next',()=>tutStap(1)]);
     // meteen oefenen: Training met deze opening en jouw kleur
     if(s.oefen)knop.push(['Practice in Training',()=>{tutAf();tutUit();$('mij').value=s.oefen;$('opn').value='';me=!s.onder;reset()}]);
   }
   else if(s.vraag)s.vraag.forEach((v,i)=>knop.push([v,()=>{
-    if(i===s.juist){tut.klaar=true;tutTekst(s.goed)}else tutTekst('Not quite. '+s.fout);
+    if(i===s.juist){tut.klaar=true;tutTekst(s.goed)}else{misser();tutTekst('Not quite. '+s.fout)}
   }]));
   if(!tut.klaar&&!s.spel)knop.push(['Skip',()=>tutStap(1)]);
   if(!(s.spel&&over)){
@@ -12583,7 +12589,7 @@ function tutTekst(tekst,stil){
   const d=document.createElement('div');
   d.className='pzinfo';
   const kop=document.createElement('span');
-  kop.textContent=les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
+  kop.textContent=tut.l==='dag'?'Daily practice'+(s.dagEind?'':' ('+(tut.x+1)+' of '+(les.x.length-1)+'), from: '+s.bron[0]):les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
   d.append(kop,...leesKnoppen());
   $('coach').firstChild.replaceWith(...tekst.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']}));
   $('coach').prepend(d,tutPlaat(s));
@@ -12593,13 +12599,15 @@ function tutTekst(tekst,stil){
   $('coach').classList.toggle('goed',tut.klaar&&!!s.goed);
 }
 function tutAf(){
+  if(tut.l==='dag')return;
   const t=LES[tut.l].t;
   if(!tutKlaar.includes(t))tutKlaar.push(t);
   try{localStorage.setItem('tutorial',JSON.stringify(tutKlaar))}catch{}
 }
 function tutStap(d){
   const x=tut.x+d;
-  if(x>=0&&x<LES[tut.l].x.length)return tutToon(tut.l,x);
+  if(x>=0&&x<lesVan(tut.l).x.length)return tutToon(tut.l,x);
+  if(tut.l==='dag')return tutLijst();
   // alleen afgevinkt als de laatste opdracht ook gelukt is
   if(d>0&&tut.klaar)tutAf();
   const l=tut.l+d;
@@ -12620,9 +12628,66 @@ function tutZetOp(){
   pijlLijst().push(...(s.pijl||[]).map(p=>({f:veldNr(p),t:veldNr(p.slice(2))})));
   draw();
 }
+const vandaag=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},DAGN=5;
+const bewaarde=(k,anders)=>{try{return JSON.parse(localStorage.getItem(k))||anders}catch{return anders}};
+const bewaar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// opdrachten waar het misging komen als eerste terug: 'les|stap'
+let missers=bewaarde('missers',[]);
+function misser(){
+  if(tut.s.spel)return;
+  tut.fout=true;
+  const [t,i]=tut.s.bron||[LES[tut.l].t,tut.x],k=t+'|'+i;
+  if(!missers.includes(k)){missers=[...missers,k].slice(-60);bewaar('missers',missers)}
+}
+// alleen losse opdrachten, geen uitleg, geen lange eindspelen en niets dat bij de vorige stap hoort
+const dagMag=(x,i)=>(x.pad||x.mat1||x.vraag||x.alles)&&!x.raad&&!/^(And|Now|The (second|third)|Last|This (one|time)|You know|So,|Same|Six|Do not answer|What if|If the)/.test(x.s);
+function dagKeus(){
+  return LES.filter(l=>tutKlaar.includes(l.t)&&l.t!=='Checkpoint test').map(l=>[l.t,l.x.map((x,i)=>[x,i]).filter(([x,i])=>dagMag(x,i)).map(([,i])=>i)]).filter(l=>l[1].length);
+}
+const dagKan=()=>dagKeus().reduce((n,l)=>n+l[1].length,0)>=DAGN;
+function dagStart(extra){
+  // op één dag steeds dezelfde vijf, tenzij je om meer vraagt
+  let n=[...vandaag()].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,7);
+  const toeval=()=>{if(extra)return Math.random();n=Math.imul(n^n>>>15,n|1);n^=n+Math.imul(n^n>>>7,n|61);return((n^n>>>14)>>>0)/4294967296};
+  const kies=a=>a[toeval()*a.length|0],uit=[],keus=dagKeus();
+  for(const k of missers){
+    const [t,i]=k.split('|'),x=LES.find(l=>l.t===t)?.x[i];
+    if(uit.length<3&&x&&dagMag(x)&&tutKlaar.includes(t))uit.push([t,+i]);
+  }
+  for(let p=0;uit.length<DAGN&&p<500;p++){
+    const [t,r]=kies(keus),i=kies(r),dubbel=uit.some(u=>u[0]===t);
+    // liefst elke opdracht uit een andere les
+    if(!uit.some(u=>u[0]===t&&u[1]===i)&&(!dubbel||p>60))uit.push([t,i]);
+  }
+  DAG={goed:0,x:uit.map(([t,i])=>{const x={...LES.find(l=>l.t===t).x[i],bron:[t,i]};delete x.oefen;x.goed=x.goed.replace(/ \d+ of \d+\.$/,'');return x})};
+  DAG.x.push({f:START,dagEind:true,s:''});
+  tutToon('dag',0);
+}
+function dagTel(s){
+  if(!tut.klaar||s.dagEind||s.geteld)return;
+  s.geteld=true;DAG.goed++;
+  // in één keer goed: dan hoeft hij niet meer terug te komen
+  if(!tut.fout){missers=missers.filter(k=>k!==s.bron.join('|'));bewaar('missers',missers)}
+}
+function dagKlaar(s){
+  const d=bewaarde('dagreeks',{dag:'',reeks:0}),g=new Date(),n=DAG.x.length-1;
+  g.setDate(g.getDate()-1);
+  const gisteren=g.getFullYear()+'-'+(g.getMonth()+1)+'-'+g.getDate();
+  if(DAG.goed>=3&&d.dag!==vandaag()){d.reeks=d.dag===gisteren?d.reeks+1:1;d.dag=vandaag();bewaar('dagreeks',d)}
+  s.s=DAG.goed>=3?'Done for today! You solved '+DAG.goed+' of '+n+'. '+(d.reeks>1?'That is '+d.reeks+' days in a row.':'Come back tomorrow to start a streak.'):'You solved '+DAG.goed+' of '+n+'. Solve at least three to finish your daily practice.';
+}
+function dagTekst(){
+  const d=bewaarde('dagreeks',{dag:'',reeks:0});
+  return d.dag===vandaag()?'Daily practice \u2713'+(d.reeks>1?' '+d.reeks+' days in a row':' done today'):'Daily practice: 5 tasks';
+}
+// in het menu zie je of er een oefening klaarstaat
+function dagMenu(){
+  $('m4t').textContent=dagKan()&&bewaarde('dagreeks',{}).dag!==vandaag()?'Your daily practice is ready: five tasks from your lessons.':'New to chess? Learn everything step by step, win your first game and beat the final boss.';
+}
 function tutToon(l,x){
-  const s=LES[l].x[x];
-  Object.assign(tut,{l,x,s,mis:0,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag||s.spel)});
+  const s=lesVan(l).x[x];
+  if(s.dagEind)dagKlaar(s);
+  Object.assign(tut,{l,x,s,mis:0,fout:false,klaar:!(s.klik||s.pad||s.alles||s.vrij||s.mat1||s.mat||s.vraag||s.spel)});
   document.querySelector('main').classList.remove('lijst');
   tutZetOp();
   tutTekst(s.s);
@@ -12642,6 +12707,11 @@ function tutLijst(){
     const door=maak('button',(af?'Continue: ':'Start: ')+LES[eerste].t,'door');
     door.onclick=()=>tutToon(eerste,0);
     vak.append(door);
+  }
+  if(dagKan()){
+    const dag=maak('button',dagTekst(),'dag');
+    dag.onclick=()=>dagStart(bewaarde('dagreeks',{}).dag===vandaag());
+    vak.append(dag);
   }
   let nr=0;
   for(const h of TUT){
@@ -12776,7 +12846,7 @@ function tutSpel(m){
   },s.spel==='baas'?1200:700);
 }
 function tutZet(m){
-  const s=tut.s,mis=t=>{tutZetOp();tutTekst(t)};
+  const s=tut.s,mis=t=>{misser();tutZetOp();tutTekst(t)};
   sel=-1;hint=null;
   if(tut.klaar||s.vraag)return draw();
   if(s.spel)return tutSpel(m);
@@ -12811,7 +12881,7 @@ function tutZet(m){
   },600);
 }
 // twee keer mis: laat de zet zien
-function tutHelp(){if(++tut.mis>=2)tutHint()}
+function tutHelp(){misser();if(++tut.mis>=2)tutHint()}
 async function tutHint(){
   const s=tut.s,t=tut;
   if(!s||tut.klaar||s.spel)return;
@@ -12842,7 +12912,7 @@ function naarMenu(){
   clearTimeout(timer);busy=false;vraag=null;sel=-1;
   stopClip();stopSleep();window.speechSynthesis?.cancel();
   document.querySelector('main').classList.add('start');
-  toonTeller();
+  toonTeller();dagMenu();
   draw();
   scrollTo(0,0);
 }
@@ -12898,6 +12968,7 @@ $('m2').onclick=()=>speel(true);
 $('m3').onclick=naarPuzzels;
 $('m4').onclick=()=>{modus(false);uitMenu();tutorial()};
 
+dagMenu();
 window.speechSynthesis?.getVoices();
 $('stem').onchange=()=>{
   stopClip();
