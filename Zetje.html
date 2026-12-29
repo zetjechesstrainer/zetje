@@ -146,6 +146,7 @@ main:not(.online)>#chat{display:none}
 .stukkaart .pip{width:76px;height:64px;font-size:40px}
 .stukkaart b{font-size:1.35rem;line-height:1.2}
 .lesrij .stukbeeld{width:24px;height:24px;font-size:19px;margin-right:7px;vertical-align:-5px}
+.waarom{margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--bg)}
 .zin{border-radius:4px;transition:background .15s}
 .zin.lees{background:color-mix(in srgb,var(--hint) 32%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 32%,transparent)}
 @media (prefers-reduced-motion:reduce){.zin{transition:none}}
@@ -12183,13 +12184,160 @@ function oefen(soort){
   const [eerst,kort,fout,goed]=OEFTEKST[soort],rij=OEF[soort];
   return rij.map((r,i)=>{
     const [f,z,antw,z2,dreig]=r.split('|'),[b,w,c,ep]=f.split(' ');
-    return {f:b,z:w,c,ep,fout,
+    return {f:b,z:w,c,ep,fout,soort,dreig,
       ...(/^mat$|marathon/.test(soort)?{mat1:true}:{pad:[z,...(z2?[z2]:[])].map(q=>q.split(',').map(u=>u.slice(0,4)))}),
       ...(antw?{zwart:[antw],uitleg:[soort==='mat2'?'Forced. Now finish it.':'Now take your prize.']}:{}),
       ...(dreig?{pijl:[dreig]}:{}),
       s:(i?'':eerst+' ')+(w==='b'?'You are Black. ':'You are White. ')+kort,
       goed:(goed||(i%2?'Checkmate again.':'Checkmate.'))+' '+(i+1)+' of '+rij.length+'.'};
   });
+}
+// waarom een zet goed is: per les en stap een zin per eigen zet; null = het spel zoekt het zelf uit
+const WAAROM={
+'The pawn|2':['A pawn may take two steps on its first move, and in the center it controls important squares.','The black pawn stood one square diagonally in front of yours. That is exactly how a pawn captures.'],
+'The pawn|3':['From d4 your pawn looks diagonally at e5. The pawn on e4 is blocked, because pawns cannot capture straight ahead.'],
+'The knight|2':['In the middle a knight can jump to eight squares, at the edge to only three or four. So bring it toward the center.'],
+'The king|1':['The rook controls every square of the d-file. Your king stayed off that line, so nothing attacks him.'],
+'Escape from check|0':['After your move no black piece attacks your king anymore.'],
+'Escape from check|1':['Your piece now stands on the line between the rook and your king, so the rook cannot reach him.'],
+'Escape from check|2':['Taking the attacker ends the check, and you win 5 points as well. Running or blocking wins nothing.'],
+'More ways to draw|1':['Black threatens mate, so you may not give him a free move. A check forces him to answer.','He has only one square again. You leave him no time for his own attack.','The position keeps repeating. Black is far ahead, but he can never use it.'],
+'Castling|0':['Your king leaves the center, where most lines open up, and your rook joins the game in the same move.'],
+'Castling|1':['It is the same idea on the longer side: the king goes to safety and the rook lands in the center.'],
+'Promotion|0':['The pawn reached the last row, so it may become any piece. The queen is the strongest one.'],
+'Promotion|1':['The square b8 was blocked, but a pawn captures diagonally. You win the rook and get a queen.'],
+'En passant|0':['The black pawn tried to run past yours. You may take it on the square it jumped over, but only right now.'],
+'Save your piece|0':['A knight costs 3 points and a pawn only 1. That trade would be bad, so the knight leaves.'],
+'Save your piece|1':['The rook costs 5 and your knight 3. If he takes, your pawn takes back and you win points.'],
+'Save your piece|2':['The bishop was the attacker. Now it is gone, and nobody can take back on d5.'],
+'The pin|0':['The queen may not leave the e-file, because then her king would be in check. If she takes your rook, your king takes back.'],
+'The pin|1':['The knight stands between your bishop and the king. Moving it would put the king in check, and that is not allowed.'],
+'The skewer|0':['The king is in check and has to leave the line.','The queen was hiding behind him, with nobody to protect her.'],
+'The hidden attack|0':['Your bishop left, so the rook gives check. Black must answer the check, and has no time to save the queen from your bishop.'],
+'Remove the guard|0':['The knight was the only piece that guarded h7. Without it, the square is weak.',null],
+'The king helps|0':['Your king makes room for the pawn and guards the squares in front of it.','The pawn follows, with the king next to it for protection.','Now the pawn is one step from the end, and it guards d8 and f8.','From d7 your king guards e8, so nobody can stop the pawn there.','The black king is too far away to take the new queen.'],
+'Read chess moves|1':['N stands for knight, and f3 is the square. Only the knight on g1 can get there.'],
+'Read chess moves|2':['The e tells you which pawn moves, the x that it takes something, and d5 where.'],
+'Read chess moves|3':['Each O stands for one square between king and rook. The short side has two of them.'],
+'A good start|0':['This pawn takes space in the center and opens the way for your bishop and queen.','The knight comes out and attacks the pawn on e5 at the same time.','From c4 the bishop looks at f7, the weakest point near the black king.','Your king is safe behind three pawns, and your rook is ready to play.'],
+'Do not fall for this|0':[{g7g6:'The pawn attacks the queen and closes her diagonal to f7. She has to leave.',d8e7:'The queen protects f7. Now a capture there would only lose the white queen.',d8f6:'The queen protects f7 and stands in front of it. The checkmate is gone.'}],
+'Italian Game|1':['It takes the center and opens lines for your bishop and queen.','A developing move with a threat: Black must do something about e5.','The bishop aims at f7, which only the king protects.','This pawn supports a later push to d4, so you can take the whole center.','It protects e4 and opens the way for your other bishop.','The king leaves the center before the lines open.'],
+'Ruy Lopez|1':['The same strong start: center, bishop and queen.','You attack e5 while bringing out a piece.','The knight on c6 protects e5. By bothering the knight, you attack the pawn as well.','You keep the pressure. If you took on c6 now, you would give away a good bishop.','Your king is safe. If Black takes on e4, you win the pawn back, because his king is still in the center.','The rook protects e4 and stands on a line that may open soon.'],
+"Queen's Gambit|1":['It takes the center, and your queen already protects this pawn.','You attack d5 from the side. If Black takes, his center pawn disappears.','The knight comes out and puts more pressure on d5.','The bishop pins the knight, which helps to protect d5.','The pawn protects d4, and the bishop behind it now protects c4. Your first bishop is already outside, so it is not locked in.','The last knight comes out, and you are almost ready to castle.'],
+"Queen's Gambit|2":['You attack the pawns before Black can build a wall.','Now the c6 pawn has to take back, and that opens the long diagonal.','The queen attacks the rook on a8 along the diagonal. Black cannot save everything.'],
+'London System|1':['It takes the center, and the queen protects it.','The bishop goes out first, before your own pawns lock it in.','This pawn protects d4 and the bishop, and makes your wall solid.','The knight protects d4 and controls e5.','If Black takes on g3, you take back toward the center and your rook gets an open line.','The bishop aims at h7, right next to the black king.'],
+'Pawn to e5|1':['You take your own share of the center, and your bishop and queen can come out.','The knight protects e5 and comes out in one move.','The bishop aims at f2, the weak point near the white king.','You bring out a piece and attack e4, so White has to react.','It protects e5 and the bishop, and opens the way for your other bishop.','Your king is safe before the real fight starts.'],
+'Sicilian Defence|1':['You fight for d4 with a side pawn, and keep both center pawns.','It guards e5 and prepares to bring out your knight.','You trade a side pawn for a center pawn.','The knight attacks e4, and White has to protect it.','Now no white piece can settle on b5, and you can push your own pawns there later.'],
+'French Defence|1':['It prepares d5, which will be protected right away.','You attack e4. If White takes, your e-pawn takes back in the center.','The pawn on d4 holds up the whole white center, so you attack it.','One more attacker on d4.','The queen attacks b2 and stands behind your pawn, ready for the fight on d4. White has two things to protect.'],
+'Caro-Kann|1':['It prepares d5, and unlike in the French, the way for your bishop stays open.','You attack e4 with a protected pawn.','You remove the strong white center pawn.','The bishop comes out with an attack on the knight, before you close the door with e6.','The knight attacked your bishop. On g6 it is safe and still looks along the same diagonal.'],
+"Queen's Gambit Declined|1":['You stop White from taking the whole center.','The e-pawn protects d5, so you always keep a pawn in the center.','The knight protects d5 as well and gets ready to castle.','The bishop breaks the pin: if White takes the knight, your bishop takes back.','Your king is safe, and your rook comes to the center.'],
+"King's Indian|1":['The knight stops White from playing pawn to e4 right away.','You make a home for the bishop on the long diagonal.','From g7 the bishop looks straight at the white center.','It stops the white pawn from going to e5 and chasing your knight.','Your king sits behind the bishop and his pawns. Now you can strike back.'],
+'Attack through a piece|0':['The bishop leaves with check. Black must answer that first, and now your rook looks at the queen.','Nobody had time to protect the queen.'],
+'Attack through a piece|1':['King and queen stand on the same diagonal. The king is in front and has to move.','The queen stood behind him without protection.'],
+'What does he want?|1':[{e1e3:'The rook protects the knight along the third row, and it no longer stands on the line of the bishop.',e1c1:'The rook protects the knight from behind, and it no longer stands on the line of the bishop.'}],
+'Count first|0':['Begin with the cheapest piece, so you lose as little as possible when he takes back.','You had a second attacker, but Black had no second defender. That is why the count matters.'],
+'Stop the early queen|0':['The knight protects e5 and comes out at the same time.','The pawn attacks the queen and closes her line to f7. You win time, because she must move again.','The knight stands between the queen and f7, so the mate is gone. And another piece is out.'],
+'Win with one rook|0':['The rook closes row 7, so the king can only walk along the last row.','Your king follows him and takes away the squares in front of him.','He is in the corner now. The only thing missing is the kings facing each other.',null],
+'Rook behind the pawn|0':['The rook protects the pawn all the way to the end. In front of the pawn, it would block its own friend.'],
+'Save a lost endgame|0':['Your king blocks the pawn. As long as he stands there, it cannot become a queen.','From e1 you can answer the black king on both sides: d3 with d1, and f3 with f1.','Now the kings face each other, and the black king cannot take the squares he needs.','The pawn is blocked again. If Black protects it, you have no legal move: stalemate.'],
+'Practice 1|2':['If the queen had taken, the pawn on e6 would take her. Now he can only take a pawn back.'],
+'Practice 2|0':['The rook stands between your bishop and the king. It may only move along that line, so it cannot escape.'],
+'Practice 3|2':['One rook closes the row in front of the king, so he can only walk along the last row.',null],
+'Practice 3|3':['The knight protects e5, comes out and looks at the center: three good things in one move.'],
+'Rooks love open lines|0':['There are no pawns in the way, so the rook controls the whole line up to the other side.'],
+'Rooks love open lines|1':['On row 7 the rook attacks b7 and f7 from the side, and the king cannot come out.'],
+'Good squares|0':['The black pawns on c5 and e5 have already passed d5, so no pawn can chase your knight away.'],
+'Kings face to face|0':['The black king may not come closer, so he has to give way to one side.','Your king guards e6, e7 and e8, the whole path of the pawn.','The path is free and protected. Black can only watch.'],
+'Punish mistakes|0':['You bring out a piece, while the queen has to move for the second time.'],
+'Punish mistakes|1':['Black did not answer the threat, so the pawn on e5 had no protection.']
+};
+const DREIG={'Checkpoint test|3':'d8d1'};
+const stukNaam=p=>STUK[p.toLowerCase()][0].toLowerCase(),lijstje=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+// wie valt veld q aan? er moet een stuk van de tegenpartij op staan, anders slaan pionnen niet
+function vallenAan(b,q,wit){
+  const c=[...b];
+  if(!c[q]||isW(c[q])===wit)c[q]=wit?'p':'P';
+  return [...new Set(gen({b:c,w:wit,c:'-',ep:-1,h:0}).filter(m=>m.t===q&&!m.o).map(m=>m.f))];
+}
+const metVeld=(b,q)=>stukNaam(b[q])+' on '+sq(q);
+// waarom is dit mat? n = stelling na de zet, de verliezer is aan zet
+function matUitleg(n){
+  const b=n.b,k=b.indexOf(n.w?'K':'k'),van=!n.w,schaak=vallenAan(b,k,van),uit=[],eigen=[],dek=new Map();
+  const zonder=[...b];zonder[k]='';
+  let beschermd=null;
+  for(let dr=-1;dr<2;dr++)for(let dc=-1;dc<2;dc++){
+    const r=(k>>3)+dr,c=(k&7)+dc,q=r*8+c;
+    if(!dr&&!dc||r<0||r>7||c<0||c>7)continue;
+    if(b[q]&&isW(b[q])===n.w){eigen.push(q);continue}
+    const wie=vallenAan(zonder,q,van);
+    if(b[q]&&schaak.includes(q)){beschermd=[q,wie[0]];continue}
+    if(wie.length)(dek.get(q)||dek.set(q,wie).get(q));
+  }
+  if(schaak.length>1)uit.push('Two pieces give check at once: the '+lijstje(schaak.map((q,i)=>(i?'the ':'')+metVeld(b,q)))+'. You cannot block or take both.');
+  else{
+    const q=schaak[0],ver=Math.max(Math.abs((q>>3)-(k>>3)),Math.abs((q&7)-(k&7)))>1,paard=b[q].toLowerCase()==='n';
+    uit.push('The '+metVeld(b,q)+' gives check'+(paard?'. Nobody can take it, and you cannot block a knight.':ver?'. Nobody can take it or step in between.':'.'));
+    if(beschermd&&beschermd[1]!==undefined)uit.push('The king cannot take it, because the '+metVeld(b,beschermd[1])+' protects it.');
+  }
+  // per veld het stuk dat de meeste vluchtvelden bewaakt, dat houdt de uitleg kort
+  const groep=new Map(),over=[...dek];
+  while(over.length){
+    const tel=new Map();for(const [,w] of over)for(const x of w)tel.set(x,(tel.get(x)||0)+1);
+    const top=[...tel].sort((a,z)=>z[1]-a[1])[0][0],deel=over.filter(([,w])=>w.includes(top));
+    groep.set(top,deel.map(([q])=>sq(q)));
+    for(const d of deel)over.splice(over.indexOf(d),1);
+  }
+  if(groep.size)uit.push('He cannot run either: '+lijstje([...groep].map(([x,v])=>'the '+stukNaam(b[x])+(schaak.includes(x)?'':' on '+sq(x))+' covers '+lijstje(v)))+'.');
+  if(eigen.length)uit.push((eigen.length>1?'His own pieces on '+lijstje(eigen.map(sq))+' block':'His own '+metVeld(b,eigen[0])+' blocks')+' the rest.');
+  return uit.join(' ');
+}
+// s = stelling voor de zet, m = de zet, stap = opdracht, i = hoeveelste eigen zet
+function waarom(s,m,stap,sleutel,i){
+  const hand=WAAROM[sleutel],n=make(s,m),b=s.b,wit=s.w,ander=wit?'Black':'White',mijn=b[m.f];
+  let t=hand&&hand[i];
+  if(t&&typeof t==='object')t=t[uci(m).slice(0,4)];
+  if(t)return t;
+  if(isMat(n))return matUitleg(n);
+  const gepakt=b[m.t],dreig=stap.dreig||DREIG[sleutel],nieuw=n.b[m.t],terug=vallenAan(n.b,m.t,!wit).filter(q=>legal(n).some(a=>a.f===q&&a.t===m.t));
+  const doel=gen({...n,w:wit,ep:-1}).filter(a=>a.f===m.t&&n.b[a.t]&&!a.o).map(a=>a.t),punten=q=>punt(n.b[q]);
+  const raak=doel.filter(q=>n.b[q].toLowerCase()==='k'||punten(q)>punt(nieuw)||punten(q)>=3&&!vallenAan(n.b,q,!wit).length);
+  const winst=q=>PUNT[q.toLowerCase()]+(PUNT[q.toLowerCase()]===1?' point':' points');
+  if(dreig){
+    const f='abcdefgh'.indexOf(dreig[0])+(8-dreig[1])*8,d='abcdefgh'.indexOf(dreig[2])+(8-dreig[3])*8;
+    if(stap.soort!=='red'){
+      const begin=ander+' wanted to play the '+stukNaam(b[f])+' to '+sq(d)+' and give checkmate. ';
+      if(m.t===f)return begin+'You took that piece, so the threat is gone.';
+      const z=legal(n).find(a=>uci(a).slice(0,4)===dreig.slice(0,4));
+      if(!z)return begin+(check(n)?'You give check first, so there is no time for it.':'Your '+metVeld(n.b,m.t)+' stands in the way now.');
+      const na=make(n,z),red=legal(na),pak=red.find(a=>a.t===z.t),loop=red.filter(a=>na.b[a.f].toLowerCase()==='k'&&a.t!==z.t);
+      if(pak)return begin+'Now your '+metVeld(na.b,pak.f)+' could simply take it.';
+      if(loop.length)return begin+'Now your king could escape to '+sq(loop[0].t)+'.';
+      return begin+'Now you could block the check on '+sq(red[0].t)+'.';
+    }
+    const st=b[d],begin='The '+metVeld(b,f)+' wanted to take your '+stukNaam(st)+'. ';
+    if(m.t===f)return begin+'You took the attacker'+(terug.length?', and that trade is good for you.':', and nobody can take back.');
+    if(m.f===d){
+      const nu=vallenAan(n.b,m.t,!wit);
+      return begin+(gepakt?'You moved it away and took a '+stukNaam(gepakt)+' as well.':nu.length?'On '+sq(m.t)+' it is protected, so a trade there would not cost you anything.':'On '+sq(m.t)+' nobody can take it.');
+    }
+    const groot=doel.filter(q=>punten(q)>punt(st)).sort((x,y)=>punten(y)-punten(x))[0];
+    if(!vallenAan(n.b,d,!wit).includes(f))return begin+'Your '+metVeld(n.b,m.t)+' now blocks the way.';
+    if(check(n))return begin+'You give check first, so '+ander+' has no time to take it.';
+    if(groot!==undefined)return begin+'But now you attack the '+metVeld(n.b,groot)+', which is worth more.';
+    const hulp=vallenAan(n.b,d,wit);
+    if(hulp.length)return begin+'Now your '+metVeld(n.b,hulp.includes(m.t)?m.t:hulp[0])+' protects it. If '+ander+' takes, you take back.';
+    return begin+'But your move makes a bigger threat, so there is no time for that.';
+  }
+  if(stap.soort==='mat2'||/Mate in two/.test(sleutel)){
+    const antw=legal(n).length,geeft=terug.length&&punt(nieuw)>punt(gepakt||'');
+    return (geeft?'You give up your '+stukNaam(nieuw)+', but points do not count when you give checkmate. ':'')+(check(n)?'It is check, so '+ander+' must answer. ':'')+(antw===1?'There is only one legal answer, so you know exactly what comes next.':'Whatever '+ander+' plays, the checkmate cannot be stopped.');
+  }
+  if(raak.length>1){
+    const koning=raak.find(q=>n.b[q].toLowerCase()==='k'),rest=raak.filter(q=>q!==koning).sort((x,y)=>punten(y)-punten(x));
+    return 'Your '+metVeld(n.b,m.t)+' attacks the '+lijstje([...(koning!==undefined?[koning]:[]),...rest].slice(0,3).map((q,i)=>(i?'the ':'')+metVeld(n.b,q)))+' at the same time. '+(koning!==undefined?'The check comes first, so there is no time to save the '+stukNaam(n.b[rest[0]])+'.':ander+' can only save one of them.');
+  }
+  if(gepakt)return terug.length?'You win a '+stukNaam(gepakt)+' worth '+winst(gepakt)+' and lose a '+stukNaam(mijn)+' worth '+winst(mijn)+' at most.':'Nobody protected the '+metVeld(b,m.t)+', so '+ander+' cannot take back. You win '+winst(gepakt)+'.';
+  return '';
 }
 const TUT=[
   {n:'Meet the pieces',l:[
@@ -12502,6 +12650,7 @@ function leesVoor(){
   if(tut.s.vraag&&!tut.klaar)zeg(tut.s.vraag.join(', or ')+'?');
 }
 const LUID='<path d="M4 9v6h4l5 4V5L8 9z"/>',icoon=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const zinnen=t=>t.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']});
 function leesKnoppen(){
   if(!window.speechSynthesis)return [];
   const maak=(naam,teken,doe)=>{const b=document.createElement('button');b.className='leesknop';b.title=naam;b.setAttribute('aria-label',naam);b.innerHTML=icoon(teken);b.onclick=doe;return b};
@@ -12558,7 +12707,7 @@ function tekenLegenda(){
   }
   $('legenda').replaceChildren(...uit);
 }
-function tutTekst(tekst,stil){
+function tutTekst(tekst,stil,uitleg){
   const les=lesVan(tut.l),s=tut.s,knop=[];
   if(tut.l==='dag')dagTel(s);
   if(s.spel){
@@ -12591,7 +12740,13 @@ function tutTekst(tekst,stil){
   const kop=document.createElement('span');
   kop.textContent=tut.l==='dag'?'Daily practice'+(s.dagEind?'':' ('+(tut.x+1)+' of '+(les.x.length-1)+'), from: '+s.bron[0]):les.h+': '+les.t+(les.x.length>1?' ('+(tut.x+1)+' of '+les.x.length+')':'');
   d.append(kop,...leesKnoppen());
-  $('coach').firstChild.replaceWith(...tekst.split(/(?<=[.!?])\s+/).flatMap(t=>{const z=document.createElement('span');z.className='zin';z.textContent=t;return [z,' ']}));
+  $('coach').firstChild.replaceWith(...zinnen(tekst));
+  if(uitleg){
+    // tussendoor eerst de reden en dan de volgende opdracht, aan het eind andersom
+    const w=document.createElement('p');w.className='waarom';
+    w.append(tekst2('b','Why? '),...zinnen(uitleg));
+    if(tut.klaar)$('coach').querySelector('.zin:last-of-type').after(w);else $('coach').prepend(w);
+  }
   $('coach').prepend(d,tutPlaat(s));
   tekenLegenda();
   $('hb').hidden=!!s.spel;
@@ -12859,6 +13014,7 @@ function tutZet(m){
   }
   if((s.mat1||s.mat)&&klem&&!mat)return mis('That is stalemate: Black is not in check but cannot move, so it is a draw. Try again.');
   if(s.mat1&&!mat){draw();tutTekst(check(n)?'That is check, but the king can escape. Look for a move with no way out.':'That is not checkmate yet. Try again, or press Hint.');return tutHelp()}
+  const reden=s.pad||s.vrij||s.mat1?waarom(S,m,s,(s.bron||[lesVan(tut.l).t,tut.x]).join('|'),tut.stap):'';
   S=n;last=m;tut.stap++;
   tut.klaar=!!(s.vrij||s.mat1||(s.mat?mat:s.alles?!S.b.includes('p'):tut.stap===s.pad.length));
   if(s.alles&&!tut.klaar&&s.max&&tut.stap>=s.max)return mis('Out of moves. It can be done in '+s.max+'. Try another route.');
@@ -12868,7 +13024,7 @@ function tutZet(m){
     // zonder tegenzet blijf jij aan zet tot de opdracht klaar is
     if(!tut.klaar)S={...S,w:me,ep:-1};
     draw();
-    return tutTekst(tut.klaar?s.goed:s.uitleg?s.uitleg[tut.stap-1]:'Good. Keep going.'+(s.max?' Moves left: '+(s.max-tut.stap)+'.':''));
+    return tutTekst(tut.klaar?s.goed:s.uitleg?s.uitleg[tut.stap-1]:'Good. Keep going.'+(s.max?' Moves left: '+(s.max-tut.stap)+'.':''),false,reden);
   }
   draw();
   const t=tut;
@@ -12877,7 +13033,7 @@ function tutZet(m){
     const r=zwart();
     S=make(S,r);last=r;
     draw();
-    tutTekst(s.mat?(stukken(S)<stukken(leesFen(s.f+' w - -'))?'Careful, you lost a piece. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. '+(s.volg||'Push him one row further.')):s.uitleg[t.stap-1]);
+    tutTekst(s.mat?(stukken(S)<stukken(leesFen(s.f+' w - -'))?'Careful, you lost a piece. Press Back and Next to start again.':'Black escapes to '+sq(r.t)+'. '+(s.volg||'Push him one row further.')):s.uitleg[t.stap-1],false,reden);
   },600);
 }
 // twee keer mis: laat de zet zien
