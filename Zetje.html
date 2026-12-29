@@ -161,7 +161,7 @@ a{color:inherit}
 <button id="m2"><i aria-hidden="true">♛︎</i><b>Ranked</b><span id="m2t"></span></button>
 <button id="m5"><i aria-hidden="true">♚︎</i><b>Online</b><span id="m5t">Sign in and play against your friends or a random opponent.</span><span id="m5s" hidden></span></button>
 <button id="m3"><i aria-hidden="true">♜︎</i><b>Puzzles</b><span id="m3t"></span></button>
-<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn the pieces, the rules and the best openings, then win your first game.</span></button>
+<button id="m4"><i aria-hidden="true">♟︎</i><b>Tutorial</b><span>New to chess? Learn everything step by step, win your first game and beat the final boss.</span></button>
 <button id="inst" hidden><i aria-hidden="true">⬇︎</i><b>Install Zetje</b><span>Play in its own window, with its own icon.</span></button>
 </nav>
 <section id="lessen"></section>
@@ -11054,7 +11054,8 @@ $('tempo').onchange=()=>reset();
 // de partij staat stil in het menu, bij een puzzel en in de tutorial
 // behalve in de slotpartij tegen Pip: dat is een gewone partij met klok
 const pip=()=>!!(tut&&tut.s&&tut.s.spel),elders=()=>menu||puz||tut&&!pip();
-const rivaal=()=>net?net.naam:pip()?'Pip':tegen()[0];
+const BOT={pip:{naam:'Pip',teken:'🐣',wie:'Just hatched, your first opponent',klaar:'Part one finished',prijs:'🏅'},baas:{naam:'Captain Pinch',teken:'🦀',wie:'The final boss, one week of practice',klaar:'Tutorial finished',prijs:'🎓'}};
+const bot=()=>BOT[tut.s.spel],rivaal=()=>net?net.naam:pip()?bot().naam:tegen()[0];
 function klok(){
   if(SF.denk&&(elders()||over||S.w!==me))stopDenk();
   const nu=Date.now(),k=+S.w;
@@ -12272,8 +12273,8 @@ const TUT=[
       {na:'d2d4',pad:['g8f6','g7g6','f8g7','d7d6','e8g8'],zwart:['c2c4','b1c3','e2e4','g1f3'],s:'You are Black. Start with your knight: g8 to f6.',uitleg:['Make a small house for your bishop: pawn to g6.','Bishop to g7, on the longest diagonal.','White took the center. Stop the pawn from chasing your knight: pawn to d6.','Castle: e8 to g8.'],goed:'Your king is very safe behind that bishop. Now you can attack the center.'},
       {na:'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2',z:'b',onder:true,vraag:['Walk the king to the center','Trade the bishop on g7','Hit the center with pawn to e5'],juist:2,oefen:"King's Indian",s:'White has the bigger center. What is your plan?',fout:'You cannot wait forever. Which move attacks the center?',goed:'Yes. Letting White build is fine, as long as you strike back in time.'}]}
   ]},
-  {n:'Graduation',l:[
-    {t:'Final test',x:[
+  {n:'Your first opponent',l:[
+    {t:'Checkpoint test',x:[
       {f:'6k1/5ppp/8/8/2b5/8/5PPP/2R3K1',pad:['c1c4'],s:'Five questions, without telling you what to look for. White to move. Find the best move.',fout:'Did Black leave something unprotected?',goed:'A free bishop. One.'},
       {f:'k7/7R/8/8/8/8/8/1K4R1',pad:['g1g8'],s:'White to move. Find the best move.',fout:'The king has very little room.',goed:'Checkmate with two rooks. Two.'},
       {f:'q3k3/8/8/3N4/8/8/8/4K3',pad:['d5c7','c7a8'],zwart:['e8d7'],s:'White to move. Find the best move.',fout:'Can your knight attack two pieces at once?',uitleg:['Check. Now collect your prize.'],goed:'A fork that wins the queen. Three.'},
@@ -12282,7 +12283,74 @@ const TUT=[
     {t:'Ready to play',x:[
       {f:START,s:'Three questions for every move: is my king safe, can I take something for free, and is my piece safe where it lands? Now you are ready for a whole game.'}]},
     {t:'Your first game',x:[
-      {f:START,c:'KQkq',spel:true,s:'This is your graduation game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. You both have 10 minutes, and the clock starts after your first move. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game, and you finished the tutorial. You are a chess player now. Press Analyze game to see how you played.'}]}
+      {f:START,c:'KQkq',spel:'pip',s:'Time for a whole game. Your opponent is Pip, a chick that only just hatched and makes one mistake after another. You are White. You both have 10 minutes, and the clock starts after your first move. This time you get no hints: you have to find everything yourself. Take what Pip gives away, and then checkmate the king.',goed:'Checkmate! You won your first whole game. That was part one. In level two you learn what you need to beat the final boss. Press Analyze game to see how you played.'}]}
+  ]},
+  {n:'Level 2: Stronger tactics',l:[
+    {t:'More forks',x:[
+      {f:'6k1/5pp1/7p/8/r7/8/4QPPP/6K1',pad:['e2e8','e8a4'],zwart:['g8h7'],s:'The queen is the best forking piece, because she looks in eight directions. Give check, and attack the rook on a4 with the same move.',fout:'Find a square where the queen sees the king and the rook at the same time.',uitleg:['The king has to move. Now take the rook.'],goed:'A free rook. Before every queen move, look at all the lines she would see.'},
+      {f:'2q3k1/5ppp/8/3N4/8/8/5PPP/6K1',pad:['d5e7','e7c8'],zwart:['g8f8'],s:'Now with a knight. Attack the king and the queen in one jump.',fout:'Start from the king: from which squares can a knight give check?',uitleg:['He must answer the check. Take the queen.'],goed:'King and queen in one jump is called a royal fork. It is the best thing a knight can do.'}]},
+    {t:'Attack through a piece',x:[
+      {f:'3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1',pad:['d3h7','d1d8'],zwart:['g8h7'],pijl:['d1d8'],s:'Your bishop stands between your rook and the black queen. Move him away with check, and Black has no time to save her.',fout:'The bishop must give check. Otherwise the queen simply runs away.',uitleg:['He took your bishop, but now the line is open. Take the queen!'],goed:'You gave 3 points and won 9. A check gives your opponent no time for anything else.'},
+      {f:'q7/8/8/3k4/8/8/4B3/6K1',pad:['e2f3','f3a8'],zwart:['d5d6'],s:'A skewer again. The king and the queen stand on one line. Which move uses that?',fout:'Put your bishop on the line that runs from h1 to a8.',uitleg:['The king stepped aside. Look behind him.'],goed:'When the king and queen share a line, look for a bishop, a rook or a queen that can use it.'}]},
+    {t:'Checkmate patterns',x:[
+      {f:'4k3/8/4K3/8/8/8/8/R7',mat1:true,s:'Strong players know checkmates like pictures. Picture one: the kings face each other, and the rook gives check from the side.',goed:'Your king takes away three squares, your rook the rest.'},
+      {f:'5rk1/5ppp/8/8/8/3Q4/2B5/6K1',mat1:true,s:'Picture two: the queen lands right next to the king, and another piece protects her. Which piece helps here?',goed:'The bishop protects the queen, so the king cannot take her.'},
+      {f:'7k/R7/5N2/8/8/8/8/6K1',mat1:true,s:'Picture three: a rook and a knight in the corner.',goed:'The knight protects the rook and also guards g8. A perfect team.'},
+      {f:'6rk/6pp/7N/8/8/8/8/6K1',mat1:true,s:'Picture four: the king is locked in by his own pieces. Only a knight can jump over that wall.',goed:'This is called a smothered mate. His own friends took away his air.'}]},
+    {t:'Mate in two',x:[
+      {f:'r2r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1',pad:['d2d8','d1d8'],zwart:['a8d8'],s:'Think one step further now. You move, Black answers, and then you give checkmate. The black king has no air. Who guards his back row?',fout:'Count the rooks on d8. You have two attackers there.',uitleg:['He took back, but now nobody is left to guard. Finish it.'],goed:'Two attackers against one defender: the last one gives mate.'},
+      {f:'r5k1/5ppp/8/8/8/8/4QPPP/4R1K1',pad:['e2e8','e1e8'],zwart:['a8e8'],s:'Sometimes you may give away your strongest piece. Find the mate in two.',fout:'Which check forces the rook to leave the corner?',uitleg:['He had to take. Now your rook.'],goed:'Your queen for the king. Points do not matter anymore when you give checkmate.'}]}
+  ]},
+  {n:'Level 2: Keep your pieces',l:[
+    {t:'What does he want?',x:[
+      {f:'6k1/5pp1/7p/8/1b6/2N5/5PPP/4R1K1',vraag:['Nothing special','The bishop takes the knight','Checkmate'],juist:1,pijl:['b4c3'],s:'Most beginners lose because they only look at their own plan. Before each move, ask what your opponent wants. What is Black threatening here?',fout:'Follow the black bishop.',goed:'Right. And look further: behind the knight stands your rook.'},
+      {f:'6k1/5pp1/7p/8/1b6/2N5/5PPP/4R1K1',pad:[['e1e3','e1c1']],pijl:['b4e1'],s:'If the knight leaves, the bishop takes your rook. So the knight is pinned. Save him in another way.',fout:'The knight cannot leave without losing the rook. Can the rook protect him?',goed:'Protected, and the rook is out of danger too.'}]},
+    {t:'Count first',x:[
+      {f:'3r2k1/5ppp/8/3n4/8/2N5/5PPP/3R2K1',pad:['c3d5','d1d5'],zwart:['d8d5'],s:'A fight for one square: d5. You attack it twice, with a knight and a rook. Black protects it once. More attackers than defenders means you can win something. Begin with your cheapest piece.',fout:'The knight costs 3, the rook 5. Take with the cheapest one first.',uitleg:['He took back with the rook. Now your second attacker.'],goed:'You won 8 points and lost only 3. Count attackers and defenders before you take.'},
+      {f:'3r2k1/5ppp/2p5/3n4/8/2N5/5PPP/3R2K1',vraag:['Yes, a whole knight','No, only an equal trade'],juist:1,s:'Now a pawn protects the knight as well. Two attackers against two defenders. Can White still win something on d5?',fout:'Play it out in your head. You take, the pawn takes back. Do you dare to take again?',goed:'Right, knight for knight and nothing more. If the numbers are equal, you win nothing.'}]},
+    {t:'When to trade',x:[
+      {f:'6k1/5pp1/4p2p/3q4/8/8/5PPP/R2Q2K1',vraag:['Trade the queens','Keep the queens'],juist:0,s:'You are a whole rook ahead. Black offers to trade queens. What is best?',fout:'Without queens, who has the only strong piece left?',goed:'Trade pieces when you are ahead. Every trade makes your extra rook more important. Are you behind? Then avoid trades.'}]},
+    {t:'Stop the early queen',x:[
+      {na:'e2e4 e7e5 d1h5',pad:['b8c6','g7g6','g8f6'],zwart:['f1c4','h5f3'],s:'Beginners love to attack with the queen right away. You are Black now, and your pawn on e5 is in danger. Stay calm and protect it with a knight.',fout:'Bring out a piece that protects e5.',uitleg:['Careful, now White threatens mate on f7! Chase the queen away with your pawn: g7 to g6.','She threatens f7 again. Block her with your other knight: g8 to f6.'],goed:'The attack is over. You brought out two knights, while White only moved the queen. You are better already.'}]}
+  ]},
+  {n:'Level 2: Endgames',l:[
+    {t:'Win with one rook',x:[
+      {f:'5k2/8/4K3/8/8/8/8/R7',pad:['a1a7','e6f6','f6g6','a7a8'],zwart:['f8g8','g8h8','h8g8'],pijl:['a1a7'],s:'You know the picture: kings face to face, rook on the side. Here is how you get there. First lock the king on the last row: rook to a7.',fout:'That is not the plan here. Press Hint to see the move.',uitleg:['Walk your king along with him: f6.','He is in the corner. Come closer: g6.','Now the kings face each other. Give checkmate.'],goed:'Lock him in, walk along, and mate when the kings face each other.'},
+      {f:'8/8/8/8/3k4/8/8/R3K3',mat:true,volg:'Lock him in with the rook, and let your king come closer.',s:'Now do it yourself, while the computer defends. Use your rook as a wall and your king as a helper. You get 40 moves, and Hint always helps.',goed:'Checkmate with one rook! Many players who have played for months still cannot do this.'}]},
+    {t:'Rook behind the pawn',x:[
+      {f:'6k1/5pp1/7p/P7/8/8/5PPP/3R2K1',pad:['d1a1'],pijl:['a5a8'],s:'Your pawn on the a-file has nobody in front of him. Help him with your rook. The best place for a rook is behind the pawn.',fout:'Which square is behind the pawn on a5?',goed:'With every step of the pawn, your rook gets more space. Now push him all the way.'}]},
+    {t:'Save a lost endgame',x:[
+      {f:'8/8/8/8/4k3/4p3/8/4K3',pad:['e1e2','e2e1','e1d1','d1e1'],zwart:['e4d4','d4d3','e3e2'],s:'You only have a king, and Black wants to make a queen. But you can still save this. Stay in front of the pawn: king to e2.',fout:'Then the black pawn gets through. Stay in front of him, or go straight back.',uitleg:['Now step straight back, never to the side: king to e1.','The king came to d3. Step in front of him: king to d1.','One last step: king back to e1.'],goed:'If Black protects his pawn now, you have no legal move: stalemate. If he does not, you take it. It is a draw either way.'}]}
+  ]},
+  {n:'Level 2: Mixed practice',l:[
+    {t:'Practice 1',x:[
+      {f:'7k/5K2/8/8/8/8/8/6Q1',mat1:true,s:'Now everything mixed up, just like in a real game. Nobody tells you what to look for. White to move.',goed:'Checkmate. King and queen together again.'},
+      {f:'4k3/8/8/1r6/4N3/8/8/4K3',pad:['e4d6','d6b5'],zwart:['e8d7'],s:'White to move. Find the best move.',fout:'Check the knight jumps. Is there one that attacks two pieces?',uitleg:['And now?'],goed:'A fork, and a free rook.'},
+      {f:'6k1/5pp1/4p2p/3r4/2P5/8/5PPP/3Q2K1',pad:['c4d5'],s:'White to move. Two of your pieces can take the rook. Choose well.',fout:'Someone can take back on d5. So which piece do you want to risk?',goed:'Take with the cheapest piece. The queen would have been lost.'},
+      {f:'4r1k1/5ppp/8/8/8/8/3B1PPP/4K2R',c:'K',vraag:['Yes, that is safest','No, that is not allowed'],juist:1,pijl:['e8e1'],s:'The rook gives check. Can White castle now to get away?',fout:'Think of the castling rules. What about check?',goed:'You may never castle out of check. Here you can block with the bishop on e3.'}]},
+    {t:'Practice 2',x:[
+      {f:'4k3/8/2r5/8/8/8/4B3/4K3',pad:['e2b5'],s:'White to move. Find the best move.',fout:'Look at the line from the rook to his king.',goed:'A pin. The rook cannot leave, and you take it next move.'},
+      {f:'3r2k1/5pp1/1n5p/8/3B4/8/5PPP/3R2K1',vraag:['Yes, it is free','No, I would lose my rook'],juist:1,pijl:['d4b6'],s:'Your bishop can take the knight on b6. Is that a good idea?',fout:'What happens on the d-file when your bishop leaves?',goed:'Well seen. Your bishop is blocking the line to your rook. Always look at what a piece leaves behind.'},
+      {f:'6k1/3P1ppp/8/8/8/8/5PPP/6K1',mat1:true,s:'White to move. Find the best move.',goed:'Promotion and checkmate in one move.'},
+      {f:'3r2k1/5ppp/8/8/8/6P1/r4P1P/1R1R2K1',pad:['d1d8'],s:'White to move. Both sides have two rooks. Find the best move.',fout:'Whose back row is guarded, and whose is not?',goed:'Checkmate. The other black rook was too far away to help.'}]},
+    {t:'Practice 3',x:[
+      {f:'7k/8/5K2/6Q1/8/8/8/8',mat1:true,s:'White to move. Win, and do not let him escape with stalemate.',goed:'Checkmate. You checked first whether he had a move left.'},
+      {f:'6k1/5pp1/7p/2r1n3/8/3P3P/5PP1/R5K1',pad:['d3d4'],s:'White to move. Find the best move.',fout:'Your smallest piece can do something big here.',goed:'One pawn attacks a rook and a knight. One of them is yours.'},
+      {f:'7k/8/8/8/8/8/R7/1R5K',pad:[['a2a7','b1b7'],['b1b8','a2a8']],zwart:['h8g8'],s:'White to move. Give checkmate in two moves.',fout:'First lock the king on the last row.',uitleg:['He is locked in. Finish it.'],goed:'The ladder. You did it without any help.'},
+      {na:'e2e4 e7e5 g1f3',onder:true,pad:['b8c6'],s:'You are Black. White attacks your pawn on e5. Play the best opening move.',fout:'Protect the pawn and bring out a piece at the same time.',goed:'Knight to c6, of course. You know your openings.'}]},
+    {t:'Everything in short',x:[
+      {f:START,vraag:['The pawn','The rook','The queen'],juist:1,s:'Six quick questions about everything you learned. Which of these is worth 5 points?',fout:'Pawn 1, knight 3, bishop 3. What comes next?',goed:'Rook 5, queen 9, knight and bishop 3, pawn 1.'},
+      {na:'',vraag:['Attack with the queen','Move all my pawns','Center, pieces out, castle'],juist:2,s:'What are your goals in the opening?',fout:'There are three of them.',goed:'Center, pieces out, castle. In that order.'},
+      {f:'7k/5Q2/6K1/8/8/8/8/8',z:'b',vraag:['A draw','White wins','Black wins'],juist:0,s:'Black is not in check, but has no legal move. What is the result?',fout:'It has a name: stalemate.',goed:'A draw. So look out when your opponent has only a king left.'},
+      {f:'6k1/5ppp/8/8/8/8/5PPP/3R2K1',mat1:true,s:'Do not answer this one, play it.',goed:'The back-rank mate. Look for it in every game, and give your own king some air.'},
+      {f:'6k1/5pp1/4p2p/3q4/8/8/5PPP/R2Q2K1',vraag:['Trade pieces','Avoid trades','Offer a draw'],juist:0,s:'You are ahead. What do you want to do?',fout:'With fewer pieces on the board, your extra piece counts more.',goed:'Trade when you are ahead, and avoid trades when you are behind.'},
+      {na:'e2e4 e7e5',vraag:['Which piece looks nicest?','What does my opponent want?','How much time do I have?'],juist:1,s:'What do you ask yourself first, before every move?',fout:'Think of the lesson about the pinned knight.',goed:'First his plan, then yours. You are ready for the boss.'}]}
+  ]},
+  {n:'The final boss',l:[
+    {t:'Your battle plan',x:[
+      {na:'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5',pijl:['e1g1'],s:'The final boss is Captain Pinch, a crab who has been playing for one week. He takes free pieces, and he sees some checkmates. But he still forgets things. Your plan: play the Italian Game and castle. Look at what he wants before every move. Take what he leaves behind, trade when you are ahead, and then hunt the king.'}]},
+    {t:'Captain Pinch',x:[
+      {f:START,c:'KQkq',spel:'baas',s:'This is it. You are White and you both have 10 minutes. No hints and no taking back. A draw is not enough: only checkmate finishes the tutorial. Good luck!',goed:'Checkmate! You beat the final boss and finished the whole tutorial. You are a real chess player now. Press Analyze game to see how you played.'}]}
   ]}
 ];
 const LES=TUT.flatMap(h=>h.l.map(l=>({...l,h:h.n})));
@@ -12350,8 +12418,8 @@ function tutPlaat(s){
   if(s.spel){
     const vak=document.createElement('div'),beeld=document.createElement('span'),t=document.createElement('div');
     vak.className='stukkaart';beeld.className='stukbeeld pip';beeld.setAttribute('aria-hidden','true');
-    beeld.textContent=tut.klaar?'🎓':'🐣';
-    t.append(tekst2('b',tut.klaar?'Tutorial finished':'Pip'),tekst2('small',tut.klaar?'You beat Pip in '+tut.stap+' moves':'Just hatched, your first opponent'));
+    beeld.textContent=tut.klaar?bot().prijs:bot().teken;
+    t.append(tekst2('b',tut.klaar?bot().klaar:bot().naam),tekst2('small',tut.klaar?'You beat '+bot().naam+' in '+tut.stap+' moves':bot().wie));
     vak.append(beeld,t);
     return vak;
   }
@@ -12376,13 +12444,13 @@ function tutTekst(tekst,stil){
   const les=LES[tut.l],s=tut.s,knop=[];
   if(s.spel){
     if(over)knop.push(...pipKnoppen());
-    else if(tut.oud.length)knop.push(['Take back',()=>{
+    else if(tut.oud.length)knop.push(...(s.spel==='baas'?[]:[['Take back',()=>{
       clearTimeout(timer);busy=false;
       ({S,last}=tut.oud.pop());
       hist=hist.slice(0,hist.findIndex(h=>h.s===S));
       tut.stap=tut.oud.length;kijk=null;sel=-1;hint=null;draw();
       tutTekst('Your move is back.',true);
-    }],['Start over',()=>tutToon(tut.l,tut.x)]);
+    }]]),['Start over',()=>tutToon(tut.l,tut.x)]);
   }
   else if(tut.klaar){
     knop.push(['Next',()=>tutStap(1)]);
@@ -12429,7 +12497,7 @@ function tutZetOp(){
   clearTimeout(timer);busy=false;
   S=leesFen((s.f||START)+' '+(s.na===undefined?(s.z||'w')+' '+(s.c||'-')+' '+(s.ep||'-'):'w KQkq -'));hist=[];
   last=hint=pre=over=les=vraag=null;sel=preVan=-1;tut.stap=0;tut.oud=[];kijk=null;
-  if(s.spel){tijd=[6e5,6e5];tik=Date.now();$('wie').textContent='🐣 Pip'}
+  if(s.spel){tijd=[6e5,6e5];tik=Date.now();$('wie').textContent=bot().teken+' '+bot().naam}
   document.querySelector('main').classList.toggle('pip',!!s.spel);
   for(const u of (s.na||'').split(' ').filter(Boolean)){const m=zoekZet(S,u);S=make(S,m);last=m}
   me=!s.onder&&(S.w||!!s.vraag);
@@ -12511,7 +12579,7 @@ function tutKlik(i){
   return true;
 }
 const stukken=s=>s.b.filter(p=>p&&'QR'.includes(p)).length;
-/* de afsluitende partij tegen Pip */
+/* de partijen tegen Pip en de eindbaas */
 const PUNT={p:1,n:3,b:3,r:5,q:9,k:0},punt=p=>p?PUNT[p.toLowerCase()]:0,gok=a=>a[Math.random()*a.length|0];
 const isMat=n=>check(n)&&!legal(n).length,kanMat=n=>legal(n).some(m=>isMat(make(n,m)));
 // Pip speelt expres heel slecht: geeft stukken weg, laat grote stukken staan en loopt graag in mat
@@ -12526,48 +12594,72 @@ function pipZet(s,beurt){
   return gok(lief.length&&Math.random()<.92?lief:veilig);
 }
 const pipKnoppen=()=>[
-  ...(tut.klaar?[['Start training',()=>{tutUit();$('lv').value=0;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels]]:[]),
-  [tut.klaar?'Play Pip again':'Try again',()=>tutToon(tut.l,tut.x)],['All lessons',tutLijst]
+  ...(!tut.klaar?[]:tut.s.spel==='pip'?[['Go to level 2',()=>tutToon(tut.l+1,0)]]:[['Start training',()=>{tutUit();$('lv').value=2;toonTegen();me=true;reset()}],['Try puzzles',naarPuzzels]]),
+  [tut.klaar?'Play '+bot().naam+' again':'Try again',()=>tutToon(tut.l,tut.x)],['All lessons',tutLijst]
 ];
-function pipTijd(){
+// het einde van een partij zonder dat jij mat gaf
+function pipUit(tekst,gewonnen){
   clearTimeout(timer);busy=false;pending=vraag=kijk=null;sel=-1;
-  over=S.w?'Your time is up. Pip wins this one.':'Pip is out of time. You win!';
-  if(!S.w){tut.klaar=true;tutAf()}
+  over=tekst;
+  if(gewonnen){tut.klaar=true;tutAf()}
   draw();
-  tutTekst(over+(S.w?' Try again, or look at your game with Analyze game.':''));
+  tutTekst(over+(gewonnen?'':' Try again, or look at your game with Analyze game.'));
+}
+const pipTijd=()=>S.w?pipUit('Your time is up. '+bot().naam+' wins this one.'):pipUit(bot().naam+' is out of time. You win!',true);
+// remise, alleen bij de eindbaas; bij Pip mag je door blijven spelen
+function pipRemise(){
+  const key=x=>x.b.join()+x.w+x.c+x.ep,rest=S.b.filter(p=>p&&p.toLowerCase()!=='k');
+  if(!legal(S).length&&!check(S))return 'Stalemate. The game is a draw.';
+  if(!rest.length||rest.length===1&&'nb'.includes(rest[0].toLowerCase()))return 'Not enough pieces for checkmate. The game is a draw.';
+  if(S.h>=100)return 'Fifty moves without a capture or a pawn move. The game is a draw.';
+  if(hist.filter(h=>key(h.s)===key(S)).length>=2)return 'The same position came back three times. The game is a draw.';
+}
+// de eindbaas: ziet gratis stukken en soms mat, maar let een op de drie zetten niet op
+function baasZet(s){
+  const l=legal(s),mat=l.find(m=>isMat(make(s,m)));
+  if(mat&&Math.random()<.5)return mat;
+  if(Math.random()<.3)return gok(l.filter(m=>m!==mat&&(!m.p||m.p==='q')).concat(l.length===1?l:[]))||l[0];
+  return best(s,1,260)[0];
 }
 function tutSpel(m){
   const t=tut,s=tut.s,terug={S,last},h={s:S,last,n:san(S,m)};
   klok();
   if(over)return;
   S=make(S,m);last=m;
-  if(!legal(S).length&&!check(S)){
+  if(s.spel==='pip'&&!legal(S).length&&!check(S)){
     ({S,last}=terug);draw();
     return tutTekst('Careful, that is stalemate: Pip has no legal move and is not in check. That would be a draw, so I put your move back.');
   }
   hist.push(h);kijk=null;
   tut.oud.push(terug);tut.stap=tut.oud.length;
   if(isMat(S)){
-    over='Checkmate! You beat Pip.';
+    over='Checkmate! You beat '+bot().naam+'.';
     tut.klaar=true;tutAf();draw();
     clearTimeout(roepT);$('roep').textContent='CHECKMATE! YOU WIN!';$('roep').hidden=false;
     roepT=setTimeout(()=>{$('roep').hidden=true},3500);
     return tutTekst(s.goed);
   }
+  const uit=s.spel==='baas'&&pipRemise();
+  if(uit)return pipUit(uit);
   draw();
   later(()=>{
     if(tut!==t||t.s!==s)return;
     klok();
-    const r=pipZet(S,t.stap);
+    if(over)return;
+    const r=s.spel==='baas'?baasZet(S):pipZet(S,t.stap);
     hist.push({s:S,last,n:san(S,r)});
     S=make(S,r);last=r;
     draw();
     const wit=S.b.filter(p=>p&&p===p.toUpperCase()&&p!=='K');
+    if(isMat(S))return pipUit('Checkmate. '+bot().naam+' wins this one.');
+    const nu=s.spel==='baas'&&pipRemise();
+    if(nu)return pipUit(nu);
+    if(s.spel==='baas')return tutTekst('Your move.',true);
     if(!legal(S).length)return tutTekst('You have no legal move left. Press Take back and try another way.');
     if(!wit.some(p=>'PRQ'.includes(p))&&wit.length<2)return tutTekst('You do not have enough pieces left for checkmate. Press Take back or Start over.');
     // geen tips: dit moet je zelf uitzoeken
     tutTekst('Your move.',true);
-  },700);
+  },s.spel==='baas'?1200:700);
 }
 function tutZet(m){
   const s=tut.s,mis=t=>{tutZetOp();tutTekst(t)};
